@@ -1,0 +1,833 @@
+@import "tailwindcss";
+
+/* Class-based dark mode so the toggle can flip it; the default stylesheet no
+   longer follows `prefers-color-scheme` on its own. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Poster design tokens — the departure board
+
+   An airport operations console: cool steel-grey canvas, warm bone panels,
+   and always-black display strips carrying amber signal type. Depth is
+   flat — hairline steel borders, small soft radii on every rectangle, no
+   floating shadows. Marigold/amber is the board's signal colour (type on
+   black, fills under dark ink); crimson is alert-red for status only. Dark
+   mode is the same board at night: the strips stay black, the canvas drops
+   into the room.
+--------------------------------------------------------------------------- */
+
+:root {
+  --paper: #e9eaec;
+  --wall: #dcdee2;
+  --card: #f6f6f4;
+  --ink: #14161a;
+  --ink-soft: #3d434b;
+  --stone: #6f757e;
+  --line: #c9ccd2;
+  --line-strong: #a6abb4;
+
+  --crimson: #e5484d;
+  --crimson-deep: #c9373c;
+  --marigold: #ffb020;
+  --moss: #0d8a5f;
+  --sky: #2b5fd9;
+
+  /* Display strips are black in both modes — the board itself. */
+  --board: #14161a;
+  --board-ink: #f2f2ef;
+  --amber: #ffb020;
+
+  /* Flat design: shadows are switched off at the token, so every legacy
+     `var(--shadow)` offset in markup collapses to nothing. */
+  --shadow: transparent;
+  /* One tone only: the stub is a solid amber tab, no tick barcode. */
+  --tape: var(--amber);
+  --stamp-ink: var(--crimson);
+
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #15171b;
+  --wall: #101216;
+  --card: #1b1e24;
+  --ink: #e9eaec;
+  --ink-soft: #b7bcc4;
+  --stone: #868d97;
+  --line: #2d313a;
+  --line-strong: #464c57;
+
+  --crimson: #ff6369;
+  --crimson-deep: #ff8289;
+  --marigold: #ffc233;
+  --moss: #2fce8f;
+  --sky: #6f97ff;
+
+  --board: #0d0f13;
+  --board-ink: #f2f2ef;
+  --amber: #ffc233;
+
+  --shadow: transparent;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-wall: var(--wall);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-stone: var(--stone);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-crimson: var(--crimson);
+  --color-crimson-deep: var(--crimson-deep);
+  --color-marigold: var(--marigold);
+  --color-moss: var(--moss);
+  --color-sky: var(--sky);
+
+  --color-board: var(--board);
+  --color-board-ink: var(--board-ink);
+  --color-amber: var(--amber);
+
+  /* Every rectangle carries a small soft radius — panels, cards, buttons,
+     chips and inputs all round off gently instead of welding square.
+     `rounded-full` (avatars, dots, pins) is untouched. */
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
+
+  --font-sans: var(--font-mukta), "Mukta", "Noto Sans Devanagari",
+    "Nirmala UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cond), "Barlow Condensed", "Mukta",
+    "Noto Sans Devanagari", "Nirmala UI", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --breakpoint-xs: 26rem;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    background-color: var(--paper);
+    /* Next 16 requires this opt-in for smooth in-app scrolling. */
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Phones carry the fixed bottom nav — keep the footer clear of it. */
+  @media (max-width: 768px) {
+    body {
+      padding-bottom: 80px;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+
+  /* Devanagari needs a little more leading than Latin at the same size. */
+  [lang="ne"] {
+    line-height: 1.4;
+  }
+
+  ::selection {
+    background-color: var(--marigold);
+    color: #14161a;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--wall);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border: 2px solid var(--wall);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--stone);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion — boards flip in, signals land, then everything holds still
+--------------------------------------------------------------------------- */
+
+@keyframes paste {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* `backwards` not `both`: the fill must release the transform the moment
+   the entrance ends, or the keyframes keep overriding the pointer tilt
+   the card applies from framer-motion afterwards. */
+.paste-in {
+  animation: paste 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* `backwards` not `both`: the fill must release the transform the moment
+   the entrance ends. A lingering keyframe transform keeps this element a
+   stacking context, trapping z-20 children (the message reaction popover)
+   under fixed z-10 overlays like the reaction close veil. */
+.rise-in {
+  animation: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Scroll reveals: the hidden start state only exists under html.js (set by
+   the head script), so no-JS readers always see content. RevealObserver
+   adds `.is-revealed` when the element first enters the viewport; `--rd`
+   staggers siblings. */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--rd, 0ms),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--rd, 0ms);
+}
+
+html.js [data-reveal].is-revealed {
+  opacity: 1;
+  /* `none` rather than translateY(0): once revealed the element must stop
+     being a stacking context, or fixed/absolute overlays inside it are
+     pinned beneath higher z-index siblings outside it. */
+  transform: none;
+}
+
+/* The wire: a departures-board crawl of what just went up. The track holds
+   the set twice so translateX(-50%) lands exactly on the seam and loops
+   seamlessly; hover pauses the crawl; reduced motion parks the crawl and
+   lets the strip scroll itself. */
+.wire-window {
+  overflow: hidden;
+}
+
+.wire-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  animation: wire-crawl 70s linear infinite;
+}
+
+.notice-wire:hover .wire-track {
+  animation-play-state: paused;
+}
+
+.wire-cell {
+  display: flex;
+  align-items: center;
+}
+
+.wire-item {
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+@keyframes wire-crawl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wire-track {
+    animation: none;
+  }
+
+  .wire-window {
+    overflow-x: auto;
+  }
+}
+
+/* A split-flap header flipping down onto its post. */
+@keyframes flap-in {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.08);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleY(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* A board numeral stamping into its slot: overshoot, settle slightly
+   askew. (Probe asserts `stamp-hit` + a non-none resting transform.) */
+@keyframes stamp-hit {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.93) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-5deg);
+  }
+}
+
+.stamp-in {
+  animation: stamp-hit 460ms cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+/* Fingers drumming on a chip. */
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  62% {
+    transform: rotate(10deg);
+  }
+}
+
+/* Tiny hearts thrown off the like button when a like lands. */
+@keyframes burst-fly {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by)))
+      rotate(var(--br, 0deg)) scale(1);
+  }
+}
+
+.burst-heart {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: burst-fly 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paste-in,
+  .rise-in,
+  .stamp-in,
+  .burst-heart {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  .burst-heart {
+    display: none;
+  }
+
+  html.js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Pins dropping onto the map — one bounce, then still. */
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.map-pin {
+  animation: pin-drop 480ms cubic-bezier(0.22, 1.2, 0.36, 1) backwards;
+}
+
+.map-pin-bubble {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+.map-pin:hover .map-pin-bubble {
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-pin {
+    animation: none;
+  }
+
+  .map-pin-bubble {
+    transition: none;
+  }
+}
+
+/* Unread badges knock once — a quiet ring that says "new". */
+@keyframes badge-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--crimson) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--crimson) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--crimson) 0%, transparent);
+  }
+}
+
+.badge-live {
+  animation: badge-ring 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-live {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Components
+--------------------------------------------------------------------------- */
+
+@layer components {
+  /* Full-width page frame: welded to the viewport edges — a 96rem island
+     no more. Panels meet the glass with only a hairline of breathing room. */
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: none;
+    padding-inline: 0.75rem;
+  }
+
+  @media (min-width: 40rem) {
+    .shell {
+      padding-inline: 1rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .shell {
+      padding-inline: 1.25rem;
+    }
+  }
+
+  /* Three-part masthead: brand + primary nav on the left, the search bar
+     alone in the middle, account actions on the right. Equal fr side
+     tracks keep the centre column truly centred (space-between could not,
+     left and right differ), and the centre caps at 400px. The side mins
+     are content-based so nothing overlaps in the narrow desktop window;
+     explicit grid columns keep all three parts in place when the search
+     hides itself below 769px. */
+  .header-bar {
+    display: grid;
+    grid-template-columns: minmax(auto, 1fr) minmax(0, 400px) minmax(auto, 1fr);
+    align-items: center;
+    width: 100%;
+  }
+
+  .header-left {
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .header-center {
+    grid-column: 2;
+    position: relative;
+  }
+
+  .header-right {
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  /* Status pill: signal-red outline, softly rounded, all-caps — a gate
+      status, not a rubber stamp. */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--stamp-ink);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--stamp-ink) 9%, transparent);
+    color: var(--stamp-ink);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.35;
+    text-transform: uppercase;
+    opacity: 1;
+    mix-blend-mode: normal;
+  }
+
+  .dark .stamp {
+    background: color-mix(in srgb, var(--stamp-ink) 16%, transparent);
+    box-shadow: none;
+  }
+
+  /* Boarding-pass stub: a solid amber tab pinned to the top edge of
+      every sheet. */
+  .tape::before {
+    content: "";
+    position: absolute;
+    top: -0.55rem;
+    left: 50%;
+    width: 5rem;
+    height: 0.9rem;
+    transform: translateX(-50%);
+    background: var(--tape);
+    border-radius: 0.15rem;
+    pointer-events: none;
+  }
+
+  /* A posted sheet: flat bone cell, steel hairline, softly rounded. */
+  .notice {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: none;
+  }
+
+  /* The same cell without the card semantics — stat tiles, empty
+      states, side sheets. */
+  .plate {
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xl);
+    box-shadow: none;
+  }
+
+  /* Hairline chart grid — cheap ops-room texture, no image request. */
+  .wall-grain {
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 75%);
+  }
+
+  /* THE signature: a split-flap display strip. Board-black slab, amber
+     signal type, flipped into place on load. Section labels live here. */
+  .eyebrow {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--amber);
+    background: var(--board);
+    border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--board));
+    border-radius: var(--radius-sm);
+    padding: 0.16rem 0.6rem;
+    box-shadow: none;
+    animation: flap-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transform-origin: 50% 50%;
+  }
+
+  .dark .eyebrow {
+    border-color: color-mix(in srgb, var(--amber) 30%, var(--board));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eyebrow {
+      animation: none;
+    }
+  }
+
+  /* Section rule: one steel hairline fading out at both ends — no stripes. */
+  .awning {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--line-strong) 12%,
+      var(--line-strong) 88%,
+      transparent
+    );
+    border: 0;
+  }
+
+  /* Devanagari display words fall back to the reading face, bold. */
+  .deva {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  /* Terminal buttons: compact, softly rounded, condensed caps. The
+      primary is the board itself — black slab, amber type, flips to
+      amber on press. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-lg);
+    background-color: var(--card);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: none;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+
+  /* The plain button inverts like a terminal cursor cell. Variants are
+     declared after this so their own hover rules win the cascade. */
+  .btn:hover {
+    background-color: var(--ink);
+    color: var(--paper);
+    transform: none;
+  }
+
+  .btn:active {
+    transform: none;
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+  }
+
+  .btn-ghost:hover {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .btn-primary {
+    background-color: var(--board);
+    border-color: var(--board);
+    color: var(--amber);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--amber);
+    border-color: var(--amber);
+    color: var(--board);
+  }
+
+  /* Amber slab for sitting on board-black strips: flips to bone on hover
+     so it stays visible against the black bar. */
+  .btn-signal {
+    background-color: var(--amber);
+    border-color: var(--amber);
+    color: var(--board);
+  }
+
+  .btn-signal:hover {
+    background-color: var(--board-ink);
+    border-color: var(--board-ink);
+    color: var(--board);
+  }
+
+  /* Filter tile: steel hairline, no float. Active states are painted
+     in markup (ink slab or amber fill) and read straight off the tokens. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--card);
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    transition:
+      border-color 140ms ease,
+      color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .chip:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    transform: none;
+  }
+
+  /* The icon drumming on the chip — small, and only while hovered. */
+  .chip:hover svg {
+    animation: wiggle 400ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chip:hover svg {
+      animation: none;
+    }
+  }
+
+  /* The boarding-pass stub at a sheet's corner; it lifts a hair on
+     hover, as if the tab might tear free. Placed by the card, top-right. */
+  .tape-corner {
+    position: absolute;
+    top: -1px;
+    right: 1.4rem;
+    z-index: 2;
+    width: 3rem;
+    height: 0.65rem;
+    background: var(--tape);
+    border-radius: 0.15rem;
+    transform: none;
+    pointer-events: none;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .notice:hover > .tape-corner {
+    transform: translateY(-3px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tape-corner {
+      transition: none;
+    }
+  }
+
+  /* The toolbar wakes up when anything inside it takes focus — an
+     amber signal halo swings around the whole panel. */
+  .toolbar-card {
+    transition:
+      border-color 240ms ease,
+      box-shadow 240ms ease;
+  }
+
+  .toolbar-card:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--marigold) 55%, transparent);
+  }
+
+  /* Reading progress: a solid amber line drawn across the top, scaling
+     from the left. */
+  .scroll-ink {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1300;
+    width: 100%;
+    height: 5px;
+    background: var(--amber);
+    border-bottom: 1px solid var(--ink);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+
+  /* Counts, coordinates, timestamps. */
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    letter-spacing: -0.01em;
+  }
+}
