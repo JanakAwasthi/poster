@@ -1,0 +1,1917 @@
+================================================================================
+                 POSTER - A HYPERLOCAL COMMUNITY NOTICE-BOARD
+                         PLATFORM (WEB APPLICATION)
+================================================================================
+
+            MAJOR PROJECT - FORMAL PROJECT DOCUMENTATION
+          (Project Proposal cum Project Report - Final Year)
+
+--------------------------------------------------------------------------------
+Title              : Poster - A Hyperlocal Community Notice-Board Platform
+Tagline            : "Your local community, in one place."
+Type of Project    : Web-based Software Development Major Project
+Project Website    : https://poster.dpdns.org
+Source Repository  : https://github.com/JanakAwasthi/poster
+Development Stage  : Implemented, tested and deployed to production
+Document Date      : 29 September 2026
+Document Version   : 1.0
+
+Submitted by       : [Student Name]
+Roll Number        : [Roll Number]
+Institution        : [College / University Name]
+Supervisor         : [Project Supervisor Name]
+Department         : [Department of Computer Science / IT]
+
+Note: Text within [square brackets] are placeholders to be filled by the
+student before submission.
+================================================================================
+
+
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+
+  1.  Abstract
+  2.  Introduction and Background
+  3.  Problem Statement
+  4.  Need and Importance of the System
+  5.  Proposed Solution
+  6.  Aim of the Project
+  7.  Objectives
+  8.  Scope and Limitations
+  9.  Feasibility Study
+  10. User Classes and Stakeholders
+  11. System Requirements
+  12. System Architecture
+  13. System Design
+  14. Database Design
+  15. Technology Stack and Justification
+  16. Key Algorithms and Processing Logic
+  17. Security Design
+  18. Detailed Module Specifications
+  19. Testing and Quality Assurance
+  20. Deployment and Operations
+  21. Project Management and SDLC
+  22. Results and Discussion
+  23. Advantages of the Proposed System
+  24. Limitations
+  25. Future Enhancements
+  26. Ethical, Legal and Privacy Considerations
+  27. Conclusion
+  28. Glossary
+  29. References
+  Appendix A - Route (Screen) Inventory
+  Appendix B - Environment Variables
+  Appendix C - Development History, Scripts and Quality Gates
+
+
+================================================================================
+1. ABSTRACT
+================================================================================
+
+Poster is a production-grade, hyperlocal community notice-board web application
+that digitises the traditional street-pole / community-wall notice board for a
+connected neighbourhood. Citizens publish photo-based notices - job vacancies,
+rooms for rent, lost and found items, emergencies, local government announcements,
+events, news and services - each pinned to a real geographic location. Neighbours
+discover these notices through a ranked feed, an interactive map, category
+browsing and full-text search, and interact through likes, saves, threaded
+comments, follows, direct messages and telephone/WhatsApp contact actions.
+
+The platform implements a complete trust and safety lifecycle: any registered
+user can report a poster, a comment or another user against eleven enumerated
+reasons; staff members review reports from a dedicated Moderation Desk using a
+weighted scoring model (explicitly not a naive "N flags = auto-delete" rule),
+and take reversible or irreversible actions - hide, restore or remove a poster,
+remove or restore a comment, and (administrators only) permanently delete a user
+account. Every moderation action is written to an immutable, append-only audit
+log. A "Poster Mode" contribution pipeline lets ordinary readers apply to become
+verified publishers; approved contributors compose notices through a guided
+seven-step composer and analyse their audience through a Creator Studio.
+
+Technically, Poster is a Next.js 16 (App Router, React 19, TypeScript) single-
+application system backed by Supabase - PostgreSQL with Row-Level Security,
+Authentication (email/password and Google OAuth), Storage, Realtime and pg_cron
+scheduled jobs - styled with Tailwind CSS v4 and Framer Motion, mapped with
+Leaflet + OpenStreetMap, and deployed on Vercel behind a custom domain. Security
+is enforced in the database itself through 70 Row-Level Security policies over 25
+tables, with the privileged service-role key confined to the server. Quality is
+enforced by continuous type-checking (tsc), linting (ESLint), unit tests
+(Vitest) and scripted end-to-end browser acceptance tests (Playwright). The
+system is live in production at https://poster.dpdns.org.
+
+
+================================================================================
+2. INTRODUCTION AND BACKGROUND
+================================================================================
+
+2.1 Background of the Study
+--------------------------------------------------------------------------------
+
+In towns and cities across the developing world - and specifically in Nepal -
+local information still travels through an archaic but highly effective medium:
+the physical notice board. Poles, walls, shopfronts and municipal boards are
+papered with handwritten and printed notices seeking rooms, offering jobs,
+announcing deaths, lost pets, scholarships, tenders and municipal notices.
+
+Alongside these physical boards, communities have migrated to messaging groups
+(Wacebook, Viber, WhatsApp) and classified Facebook groups. While fast, these
+channels are fundamentally ill-suited to notices: messages scroll away within
+hours, nothing is searchable a week later, there is no geographic anchoring
+("is this room even near me?"), no expiry model, no structured categories, and
+no accountability when a fraudulent notice causes harm.
+
+Poster merges the two worlds: the permanence, structure and trust of the
+physical notice board with the reach, searchability and interactivity of a
+modern web platform.
+
+2.2 Overview of the Existing System
+--------------------------------------------------------------------------------
+
+The prevailing alternatives and their characteristics are:
+
+  a) Physical notice boards
+     - Pros: hyperlocal, zero-tech, high trust (name visible).
+     - Cons: perishable (rain, tearing), unsearchable, limited audience,
+       no photos/verification, geographically fixed.
+
+  b) General social media groups (Facebook/Viber/WhatsApp classifieds)
+     - Pros: large audiences, photos, instant reach.
+     - Cons: no expiry, no location pinning, algorithmic clutter, spam and
+       scam notices with weak moderation, no structured categories,
+       information is effectively lost after a day.
+
+  c) Commercial classifieds websites (e.g., general property/job portals)
+     - Pros: structured listings.
+     - Cons: commercial orientation, listings gated behind paid tiers,
+       rarely cover hyperlocal civic notices (lost & found, emergency,
+       municipal announcements), heavy advertising, poor mobile UX in
+       many local offerings.
+
+2.3 Real-World Analogy
+--------------------------------------------------------------------------------
+
+Poster's signature visual metaphor is the digital street pole. The landing
+experience presents a community wall of real notices with subtle pseudo-3D
+depth, communicating the product model instantly: this is a public wall where
+anyone (after approval) can pin a notice, and anyone nearby can read it. The
+information architecture mirrors the physical world: notices have a category
+(colour-coded), a location (pinned to a map), a lifetime (they expire), a
+lifecycle (posted, discussed, reported, removed), and a caretaker (the
+moderator).
+
+
+================================================================================
+3. PROBLEM STATEMENT
+================================================================================
+
+Local communities lack a single, structured, searchable and trustworthy channel
+for publishing and discovering time-sensitive local information. Specifically:
+
+  P1. Fragmentation - Local information is split across physical boards,
+      private chat groups and noisy social feeds; no single source of truth
+      exists for a neighbourhood.
+
+  P2. Ephemerality - Chat and social posts become unreachable within days;
+      there is no archive, no expiry control and no "still valid?" signal.
+
+  P3. Missing locality - Existing social platforms are not location-native;
+      users cannot answer "what is happening around me?" without manual
+      filtering.
+
+  P4. Unstructured data - Notices in chat groups lack categories, standard
+      fields, contact structure or expiry dates, making them hard to act on.
+
+  P5. Trust deficit - Fraudulent job/rental notices, fake fundraisers and
+      impersonation cause real financial harm; platforms offer either no
+      moderation or opaque, appeal-less moderation.
+
+  P6. No moderation accountability - When content is removed on social
+      platforms, neither the author nor the community learns who decided,
+      why, or whether it can be restored.
+
+  P7. Weak contributor identity - Anyone can post anything under anonymous or
+      unverified identities; there is no vetted-contributor tier.
+
+  P8. Accessibility divide - Many local services still assume desktop or
+      smartphone-app users; a low-bandwidth, mobile-first, browser-only
+      access path is often missing.
+
+The project therefore addresses: designing and implementing a web platform that
+gives local notices a structured, location-anchored, searchable, moderated and
+auditable home, accessible from any modern mobile or desktop browser.
+
+
+================================================================================
+4. NEED AND IMPORTANCE OF THE SYSTEM
+================================================================================
+
+  N1. Community transparency - Households, job seekers, students and shop
+      owners need one board where the neighbourhood's opportunities and
+      announcements are visible to all.
+
+  N2. Public-safety speed - Emergency notices (missing persons, disaster
+      alerts, road closures) benefit from a fast, public, location-pinned
+      channel.
+
+  N3. Anti-fraud infrastructure - Weighted reporting, staff review and an
+      immutable audit trail directly address the trust deficit (P5, P6).
+
+  N4. Digital civic record - An expiring-but-searchable archive preserves
+      local history (municipal notices, events) that chat groups destroy.
+
+  N5. Local economy - Small businesses and freelancers gain a zero-cost
+      advertising channel that is local by construction.
+
+  N6. Academic importance - The project demonstrates a complete modern web
+      engineering pipeline: security at the database layer, server-side
+      rendering, realtime features, background jobs, and automated quality
+      gates - a representative example of contemporary full-stack practice.
+
+
+================================================================================
+5. PROPOSED SOLUTION
+================================================================================
+
+Poster solves the above problems with an integrated platform built around one
+core object: the POSTER - a photo-based, category-tagged, location-pinned,
+expiring notice.
+
+  S1. Unified board (P1) - A single web application with a public landing
+      experience and an authenticated application area.
+
+  S2. Structured lifecycle (P2, P4) - Every poster carries category, tags,
+      contact options, exact location, creation time and an expiration date;
+      expired posters are archived automatically by scheduled database jobs.
+
+  S3. Location-native discovery (P3) - Four feed modes (For You, Nearby,
+      Latest, Trending), an interactive Leaflet/OpenStreetMap view, category
+      browsing and full-text search, all filtered by geography.
+
+  S4. Trust pipeline (P5, P7) - "Poster Mode": users apply with personal and
+      occupational details; staff approve or reject; publishing permission is
+      verified by the database on insert, not merely hidden in the UI.
+
+  S5. Fair moderation (P5, P6) - Eleven report reasons across three target
+      types (poster, comment, user); weighted report scoring; staff-only
+      Moderation Desk; reversible actions (hide/restore, remove/restore);
+      administrator-only account deletion; append-only audit log.
+
+  S6. Communication layer - Threaded comments, likes, saves, follows, direct
+      messaging with realtime delivery and reactions, plus one-tap call and
+      WhatsApp links for out-of-band contact.
+
+  S7. Contributor analytics - Creator Studio with real view/like/save/
+      interaction statistics per poster.
+
+  S8. Mobile-first delivery (P8) - Responsive layout with swipeable feed tabs,
+      compact card paddings and a mobile bottom navigation bar; no app install
+      required.
+
+
+================================================================================
+6. AIM OF THE PROJECT
+================================================================================
+
+To analyse, design, implement, test and deploy a secure, scalable and mobile-
+first hyperlocal notice-board web application that allows community members to
+publish, discover, discuss and moderate location-based local notices, with
+database-enforced access control and full moderation accountability, delivered
+as a production system accessible at https://poster.dpdns.org.
+
+
+================================================================================
+7. OBJECTIVES
+================================================================================
+
+7.1 Primary Objectives
+--------------------------------------------------------------------------------
+
+  O1. Design a normalised relational database model for users, posters,
+      interactions, messaging, notifications and moderation, and enforce
+      access control at the row level.
+
+  O2. Implement role-based capabilities (reader, contributor, moderator,
+      administrator) with permissions enforced server-side and in SQL.
+
+  O3. Implement the complete poster lifecycle: application, approval,
+      composition, publication, interaction, expiration and archival.
+
+  O4. Implement community interaction features: threaded comments, likes,
+      saves, follows, block lists, direct messaging and notifications.
+
+  O5. Implement the reporting and moderation subsystem end-to-end: reports,
+      weighted scoring, staff console, reversible actions, member search,
+      account deletion and immutable audit logging.
+
+  O6. Deliver a responsive, mobile-first user interface with map-based and
+      feed-based discovery.
+
+  O7. Secure the system against OWASP Top-10 class threats (injection, broken
+      access control, insecure direct object references, open redirects,
+      secret leakage) through layered defences.
+
+  O8. Verify quality through static analysis, unit tests and scripted
+      end-to-end browser tests, and deploy the system to a public URL.
+
+7.2 Secondary / Specific Objectives
+--------------------------------------------------------------------------------
+
+  O9.  Provide Google OAuth in addition to email/password authentication,
+       with HTTP-only cookie sessions (no tokens in localStorage).
+
+  O10. Provide realtime message delivery and presence using database change
+       streams.
+
+  O11. Integrate OpenStreetMap tiles, Nominatim geocoding and client-side
+       image compression without paid map APIs.
+
+  O12. Provide scheduled background jobs (expiry, warnings, notification
+       pruning, badge awards) inside the database via pg_cron.
+
+  O13. Provide an authenticated agent API for automated notice ingestion.
+
+  O14. Provide transactional email (moderation and application decisions)
+       through Resend.
+
+  O15. Document the system (architecture, database, security, setup) as part
+       of the deliverable.
+
+7.3 Learning Objectives
+--------------------------------------------------------------------------------
+
+  O16. Apply full-stack engineering practice: Next.js App Router with server
+       components, server actions and route handlers.
+
+  O17. Apply security-by-design: Row-Level Security, service-role isolation,
+       server-only imports, Zod validation at trust boundaries.
+
+  O18. Apply DevOps practice: environment management, Git-based continuous
+       deployment, DNS and OAuth provider configuration.
+
+  O19. Apply test automation: unit testing with Vitest and acceptance testing
+       with Playwright.
+
+
+================================================================================
+8. SCOPE AND LIMITATIONS
+================================================================================
+
+8.1 In Scope
+--------------------------------------------------------------------------------
+
+  - Public: landing page, poster detail pages, public profiles, privacy and
+    terms pages, login, signup, forgot-password.
+  - Authenticated: home feed, create (composer), saved items, one-to-one and
+    group messaging, notifications, settings, onboarding, applications
+    (Poster Mode), moderation desk (staff).
+  - Discovery: feed tabs, explore filters, categories, search, interactive map.
+  - Interactions: like, save, comment, reply, comment likes, follow, block,
+    share, report, call, WhatsApp, message.
+  - Contribution: Poster Mode application workflow, seven-step composer with
+    image upload, Creator Studio analytics.
+  - Moderation: weighted reports, application review, poster hide/remove/
+    restore, comment remove/restore, user suspension signals, member search,
+    admin-only account deletion, append-only audit log.
+  - Platform: realtime messaging, notifications, scheduled jobs, email,
+    agent ingestion API, health endpoint.
+
+8.2 Out of Scope
+--------------------------------------------------------------------------------
+
+  - Payments, subscriptions, advertising, or any revenue features.
+  - Native iOS/Android applications (responsive web only).
+  - Multi-language interface (English only in current release).
+  - Group chat beyond small conversation participant sets, voice/video calls.
+  - Server-side media processing beyond validation (editing happens on client
+    before upload).
+  - Federated/ActivityPub protocols or third-party content syndication.
+
+8.3 Limitations
+--------------------------------------------------------------------------------
+
+  L1. Free-tier database and hosting plans constrain storage and compute;
+      heavy media growth would require plan upgrades.
+
+  L2. Map tiles are public OpenStreetMap raster tiles subject to usage policy;
+      very high traffic would require a tile proxy or commercial provider.
+
+  L3. Geocoding via Nominatim imposes public usage-rate etiquette (one request
+      pattern per application).
+
+  L4. Email deliverability on the free tier of the transactional provider can
+      be limited to verified domains and modest volumes.
+
+  L5. Trending/Nearby ranking is computed in SQL at query time; at millions of
+      rows it would need precomputed materialised rankings.
+
+  L6. Realtime is one-to-one/small-group oriented; not designed for large
+       broadcast rooms.
+
+  L7. Content moderation is human-driven; there is no ML classification in
+      this release (see Future Enhancements).
+
+
+================================================================================
+9. FEASIBILITY STUDY
+================================================================================
+
+9.1 Technical Feasibility
+--------------------------------------------------------------------------------
+
+The project uses mature, widely adopted technologies with extensive
+documentation: Next.js/React for the presentation and application layer,
+PostgreSQL (via Supabase) as the transactional store with Row-Level Security,
+and TypeScript across the stack. Every capability required by the problem
+statement (auth, storage, realtime, scheduled jobs, full-text search, geo
+queries) has first-class support in the chosen stack. The development
+environment requires only Node.js and a browser. All key risks (e.g., enforcing
+moderation integrity in SQL) were validated during implementation with
+scripted tests before deployment. Conclusion: FEASIBLE.
+
+9.2 Economic Feasibility
+--------------------------------------------------------------------------------
+
+The entire system runs within zero-cost tiers during development and initial
+operation:
+
+  Component            Provider / Tier              Cost
+  -------------------  ---------------------------  ------------------
+  Hosting              Vercel (Hobby/Free tier)     No direct cost
+  Database + Auth      Supabase (Free tier)         No direct cost
+  Map tiles            OpenStreetMap public tiles   No direct cost
+  Geocoding            Nominatim (OSM)              No direct cost
+  Email                Resend (Free tier)           No direct cost
+  Domain               [provider] DNS (Cloudflare)  Minimal/annual
+  Source control       GitHub (public/private)      No direct cost
+
+  Capital cost = domain registration only; operating cost at launch = 0.
+  No paid API keys, no ads, no third-party backend services. Conclusion:
+  HIGHLY FEASIBLE.
+
+9.3 Operational Feasibility
+--------------------------------------------------------------------------------
+
+Target users already own smartphones and browsers; no installation, training
+media or hardware distribution is needed. The workflow mirrors the familiar
+physical notice board, so user adoption cost is minimal. Roles are simple
+(reader / contributor / staff), administration is self-service through the web
+interface, and documentation (README, SETUP, ARCHITECTURE, DATABASE, SECURITY)
+supports maintenance. Conclusion: FEASIBLE.
+
+9.4 Schedule Feasibility
+--------------------------------------------------------------------------------
+
+The project followed an iterative schedule (Section 21) in which analysis,
+design, core build, social features, moderation, quality hardening and
+deployment were completed in sequence with verification gates between phases.
+The system is implemented and deployed; the remaining activity is academic
+documentation and submission. Conclusion: FEASIBLE (on schedule).
+
+
+================================================================================
+10. USER CLASSES AND STAKEHOLDERS
+================================================================================
+
+  Class A - Anonymous visitor
+    Can view landing page, public posters, public profiles, read before
+    registering. Must sign in for any write action.
+
+  Class B - Registered user (reader)
+    Full consumption: feed, map, search, like, save, comment, follow, message,
+    report, manage profile and settings. Cannot publish.
+
+  Class C - Contributor ("Poster")
+    A Class B user whose Poster Mode application is approved
+    (poster_profiles.status = 'approved'). Can additionally create, edit and
+    manage own posters, and view Creator Studio analytics.
+
+  Class D - Moderator (staff)
+    Reviews reports and applications, hides/restores/removes posters,
+    removes/restores comments, inspects user history, uses the Moderation
+    Desk including member search. Cannot delete user accounts.
+
+  Class E - Administrator
+    All moderator powers plus: permanently delete user accounts (with
+    safety guards), manage categories and roles.
+
+  Class F - Automated agent (system actor)
+    The Hermes Wire bot publishing notices through POST /api/agent/notices
+    using a bearer token, acting as a dedicated bot profile.
+
+  Stakeholders: end-users (community), contributors, moderation staff, the
+  student developer/maintainer, the academic supervisor evaluating the project,
+  and platform providers (Supabase, Vercel) as infrastructure partners.
+
+
+================================================================================
+11. SYSTEM REQUIREMENTS
+================================================================================
+
+11.1 Functional Requirements
+--------------------------------------------------------------------------------
+
+  AUTHENTICATION & IDENTITY (FR-AUTH)
+  FR-AUTH-01 The system shall allow registration with email and password with
+             confirmation of the email address.
+  FR-AUTH-02 The system shall allow sign-in with Google OAuth.
+  FR-AUTH-03 Sessions shall be stored as HTTP-only cookies and refreshed
+             server-side on each request.
+  FR-AUTH-04 The system shall allow password reset via emailed link.
+  FR-AUTH-05 The system shall reject sign-ups from disposable email domains.
+  FR-AUTH-06 The system shall create a profile automatically on first sign-in,
+             deriving username and display name from provider data.
+  FR-AUTH-07 Unauthenticated users accessing protected routes shall be
+             redirected to the sign-in page and returned to their target.
+
+  USER PROFILE & PREFERENCES (FR-PRO)
+  FR-PRO-01 Users shall maintain profile photo, display name, bio, city and
+             contact preferences.
+  FR-PRO-02 Users shall update settings (notifications, privacy, account) and
+             delete their own account.
+  FR-PRO-03 Users shall be able to block other users; blocked pairs cannot
+             message each other.
+  FR-PRO-04 A guided onboarding flow shall capture interests/location on
+             first use.
+
+  DISCOVERY & FEED (FR-FEED)
+  FR-FEED-01 The home feed shall offer tabs: For You, Nearby, Latest,
+             Trending; tabs shall be swipeable on mobile.
+  FR-FEED-02 Users shall browse by category and filter the explore list.
+  FR-FEED-03 Users shall search posters by keyword with recent-search
+             history stored per user.
+  FR-FEED-04 Users shall view posters on an interactive map with markers.
+  FR-FEED-05 Poster detail pages shall be publicly readable for SEO/sharing.
+  FR-FEED-06 Posters shall expire at their chosen date; expired posters
+             shall be archived automatically and excluded from feeds.
+
+  PUBLISHING (FR-PUB)
+  FR-PUB-01 Only approved contributors shall create posters (enforced on
+             database insert).
+  FR-PUB-02 The composer shall guide the author through a seven-step flow:
+             content, category, tags, images, contact, location, expiry.
+  FR-PUB-03 Images shall be compressed client-side before upload and stored
+             in object storage.
+  FR-PUB-04 The author shall pin an exact map location; exact coordinates
+             are stored privately and redacted for public queries.
+  FR-PUB-05 Authors shall edit or remove their own posters and view their
+             analytics in Creator Studio.
+  FR-PUB-06 A guest access mode shall allow limited posting actions for
+             trial, subject to stricter rate limits.
+
+  INTERACTIONS (FR-INT)
+  FR-INT-01 Users shall like and save posters (idempotent toggles).
+  FR-INT-02 Users shall comment in threads (one nesting level), like and
+             delete own comments; staff may remove/restore any comment.
+  FR-INT-03 Users shall follow other users.
+  FR-INT-04 Users shall share posters (copy/ native share) and view counts.
+  FR-INT-05 The system shall record anonymous view statistics using a salted
+             viewer hash.
+
+  MESSAGING (FR-MSG)
+  FR-MSG-01 Users shall exchange direct messages in conversations with
+             realtime delivery and read receipts.
+  FR-MSG-02 Message reactions shall be supported.
+  FR-MSG-03 Users shall call or open WhatsApp using contact details shown on
+             a poster's contact bar.
+
+  NOTIFICATIONS (FR-NOT)
+  FR-NOT-01 The system shall generate notifications for likes, comments,
+             saves, follows, application decisions and moderation events.
+  FR-NOT-02 Users shall view and mark notifications as read; old
+             notifications are pruned by scheduled job.
+
+  REPORTING & MODERATION (FR-MOD)
+  FR-MOD-01 Users shall report a poster, comment or user against one of
+             eleven reasons; duplicate self-reports are rejected by
+             constraint.
+  FR-MOD-02 Staff shall view open reports ordered by weighted priority.
+  FR-MOD-03 Staff shall resolve reports as actioned or dismissed with an
+             optional note (<= 500 characters).
+  FR-MOD-04 Staff shall hide, restore or permanently remove posters.
+  FR-MOD-05 Staff shall remove or restore comments; removed state is
+             displayed to staff via a chip and button state toggle.
+  FR-MOD-06 Administrators shall search members by username or display name.
+  FR-MOD-07 Administrators shall permanently delete a user account, refused
+             for self, staff accounts, and users with moderation history;
+             content is torn down bottom-up (comments, then posters) before
+             the auth user is deleted.
+  FR-MOD-08 Every moderation action shall be recorded in an append-only
+             audit table (updates and deletes on the table are blocked by
+             trigger).
+  FR-MOD-09 All moderation writes occur through privileged server clients
+             after an explicit staff/admin gate check.
+
+  APPLICATIONS (FR-APP)
+  FR-APP-01 Users shall submit a Poster Mode application with personal,
+             professional and location details.
+  FR-APP-02 Staff shall approve or reject applications with a note; approval
+             promotes the applicant to contributor automatically via trigger.
+  FR-APP-03 The applicant shall track application status and receive an
+             email decision.
+
+  PLATFORM (FR-PLAT)
+  FR-PLAT-01 A health endpoint shall report service status.
+  FR-PLAT-02 An authenticated agent API shall accept notices from a trusted
+             bot using a bearer token.
+  FR-PLAT-03 Privacy and terms pages shall be publicly accessible.
+
+11.2 Non-Functional Requirements
+--------------------------------------------------------------------------------
+
+  ID     Category      Requirement
+  -----  ------------  --------------------------------------------------
+  NFR-01 Performance   Public pages render server-side; feed queries are
+                       index-backed; initial page data budget kept small
+                       (mobile-first payloads).
+  NFR-02 Security      Row-Level Security on all 25 tables; service-role
+                       key never reaches the browser; input validated with
+                       Zod on both client and server; security headers
+                       configured in next.config.ts.
+  NFR-03 Reliability   Referential integrity via foreign keys; counter
+                       consistency via database triggers; reversible
+                       moderation actions; immutable audit trail.
+  NFR-04 Usability     Mobile-first responsive UI, swipeable tabs, bottom
+                       navigation, toast feedback for every action, empty
+                       states and loading skeletons.
+  NFR-05 Availability  24x7 hosting on Vercel edge network; health endpoint
+                       for monitoring.
+  NFR-06 Scalability   Stateless app servers; database-side filtering and
+                       pagination; horizontal app scaling possible on the
+                       hosting plan.
+  NFR-07 Portability   TypeScript + standard SQL; no OS-specific code;
+                       deployable to any Node host.
+  NFR-08 Accessibility Semantic HTML, visible focus states, reduced-motion
+                       support, colour contrast in both themes.
+  NFR-09 Maintainability ESLint + strict type-checking; modular folder
+                       structure; documented migrations; 100% typed
+                       database types generated from schema.
+  NFR-10 Privacy       Exact coordinates never exposed publicly; view
+                       tracking salted; account deletion removes identity
+                       rows.
+
+11.3 Hardware Requirements
+--------------------------------------------------------------------------------
+
+  Development machine:
+    - Processor: 4-core CPU (or equivalent)
+    - RAM: 8 GB minimum (16 GB recommended)
+    - Storage: 2 GB free for dependencies and builds
+    - Network: broadband internet (Supabase, maps, OAuth)
+
+  End user:
+    - Any smartphone (Android/iOS) or desktop with a modern browser
+    - 3G/4G or broadband connection; app works on low-end devices (no
+      native app requirements)
+
+  Production (cloud-managed):
+    - Vercel serverless/edge compute (auto-scaled)
+    - Supabase managed PostgreSQL (auto-scaled, connection pooled)
+    - Object storage for images (Supabase Storage)
+
+11.4 Software Requirements
+--------------------------------------------------------------------------------
+
+  - Runtime: Node.js 20+
+  - Browser: Chrome/Edge/Firefox/Safari - current two major versions
+  - OS: Windows 10+/macOS/Linux for development
+  - Tools: Git, a code editor (VS Code), Supabase CLI/Dashboard access,
+    Vercel account, DNS provider account
+  - Full list of libraries: see Section 15
+
+
+================================================================================
+12. SYSTEM ARCHITECTURE
+================================================================================
+
+12.1 Architectural Style
+--------------------------------------------------------------------------------
+
+Poster follows a three-tier architecture combined with a Backend-as-a-Service
+(BaaS) model:
+
+  Tier 1 - Presentation tier: Next.js client components running in the
+           browser (React 19 hydration, Tailwind UI, Framer Motion).
+  Tier 2 - Application tier: Next.js server (Server Components for reads,
+           Server Actions for writes, Route Handlers under /api, middleware
+           for session refresh and route guarding).
+  Tier 3 - Data & service tier: Supabase - PostgreSQL with Row-Level
+           Security, Auth, Storage, Realtime streams, pg_cron jobs - plus
+           optional Resend for transactional email.
+
+This "one application + one managed backend" shape removes custom API
+servers, queue workers and separate authentication services, reducing the
+attack surface and operational complexity while keeping all authorization
+decisions inside the database.
+
+12.2 Architecture Diagram
+--------------------------------------------------------------------------------
+
+  +---------------------------------------------------------------------+
+  |                     BROWSER (any device)                           |
+  |  Next.js client components: feed, composer, map, chat, console      |
+  |  Leaflet map  +  OSM raster tiles  +  Nominatim geocoding           |
+  +-----------+----------------------------------+----------------------+
+              | HTTPS                            | HTTPS
+              | (anon key + session cookie)      | (public tile/geocode)
+  +-----------v-------------------+   +----------v----------------------+
+  |   NEXT.JS 16 APPLICATION      |   |  EXTERNAL SERVICES             |
+  |  - Server Components (reads)  |   |  - OpenStreetMap tiles         |
+  |  - Server Actions (writes)    |   |  - Nominatim geocoder          |
+  |  - Route Handlers:            |   |  - Google OAuth                |
+  |      /api/health              |   |  - Resend (transactional mail) |
+  |      /api/image               |   +--------------------------------+
+  |      /api/upload              |
+  |      /api/agent/notices       |   +--------------------------------+
+  |  - middleware (proxy.ts):     |   |  VERCEL EDGE / CI-CD           |
+  |      session refresh, guards  |   |  git push -> build -> deploy   |
+  +-----------+-------------------+   +--------------------------------+
+              |
+              | HTTPS (anon key: user JWT in cookie)   | HTTPS (service role: server only)
+  +-----------v-----------------------------------------v----------------+
+  |                        SUPABASE                                      |
+  |  PostgreSQL + RLS (70 policies / 25 tables)                          |
+  |    + triggers (29), functions (47), indexes (38)                     |
+  |  Auth (email + Google, HTTP-only cookies via @supabase/ssr)          |
+  |  Storage (posters, avatars, report evidence)                         |
+  |  Realtime (postgres_changes: messages, presence)                     |
+  |  pg_cron (expiry, warnings, pruning, badges)                         |
+  +----------------------------------------------------------------------+
+
+12.3 Layer Description
+--------------------------------------------------------------------------------
+
+  Presentation layer
+    - Server Components fetch initial data directly (no waterfall API calls).
+    - Client components handle interactivity: tabs, dialogs, toasts, maps.
+    - Design tokens in CSS drive light/dark theming; Tailwind v4 utilities
+      compose the UI.
+
+  Application layer
+    - Server Actions (src/lib/actions/*.ts) are the write API: each action
+      begins with an auth gate (requireAuth / requireStaff), validates input
+      with Zod, executes via Supabase client, and returns a typed
+      ActionResult<T>.
+    - Route Handlers handle concerns that do not fit actions: health probe,
+      authenticated image proxying, multipart upload, agent ingestion.
+    - Middleware (src/proxy.ts) refreshes the session cookie on every request
+      and performs coarse route guarding (redirect anonymous users).
+
+  Data layer
+    - All tables have RLS enabled. Even a leaked anon key only exposes rows
+      the policy permits for the current JWT.
+    - The service-role client (src/lib/supabase/admin.ts) is server-only and
+      always wrapped by an explicit permission gate in the calling action.
+    - Business invariants that must never be bypassed (publish permission,
+      append-only audit log, location redaction, count synchronisation) are
+      enforced by SQL triggers and SECURITY DEFINER functions.
+
+12.4 Request Lifecycle (read)
+--------------------------------------------------------------------------------
+
+  1. Browser requests /home with session cookie.
+  2. Middleware refreshes/expands the Supabase session in the cookie.
+  3. Server Component creates a cookie-bound server client and queries the
+     feed; RLS policies apply automatically with the user's JWT.
+  4. HTML + data stream to the browser; client hydrates interactive parts.
+
+12.5 Request Lifecycle (write)
+--------------------------------------------------------------------------------
+
+  1. Client submits a Server Action (e.g., like toggle).
+  2. Server re-validates auth (never trusts client-supplied role).
+  3. Server parses payload with the Zod schema for that action.
+  4. Server executes against Supabase; RLS re-checks the operation.
+  5. Triggers maintain counters/notifications/audit rows atomically.
+  6. Typed result returns; the UI shows a sonner toast and updates state.
+
+12.6 Authentication Architecture
+--------------------------------------------------------------------------------
+
+  - Email/password: signUp / signInWithPassword handled by Supabase Auth.
+  - Google OAuth: browser -> Supabase auth callback -> application
+    /auth/callback -> session exchanged for HTTP-only cookie.
+  - Session storage: @supabase/ssr writes an HTTP-only cookie; no tokens in
+    localStorage (XSS exfiltration mitigation).
+  - Middleware refresh prevents stale tokens; protected routes redirect to
+    sign-in with a safe return path (open-redirect hardened via
+    safe-next-path util, unit-tested).
+
+12.7 Realtime Architecture
+--------------------------------------------------------------------------------
+
+  - postgres_changes channel on messages table for live conversation
+    updates; presence channel for "online" indicators.
+  - Notifications panel updates via the same realtime channel so activity
+    appears without polling.
+
+12.8 Storage Architecture
+--------------------------------------------------------------------------------
+
+  - /api/upload validates and stores images into Supabase Storage buckets
+    (posters, avatars, evidence) under the authenticated user's path.
+  - Client-side compression (browser-image-compression) reduces payloads
+    before upload.
+  - /api/image proxies authorised image reads so bucket access rules stay
+    server-checked.
+
+12.9 Map Architecture
+--------------------------------------------------------------------------------
+
+  - react-leaflet with OpenStreetMap raster tiles (no API key, no billing).
+  - Marker placement: exact coordinates stored in poster_locations (private);
+    publicly exposed queries use redacted coordinates (see 16.5).
+  - Geocoding: Nominatim search-to-coordinates inside the composer.
+
+12.10 Background Jobs (pg_cron)
+--------------------------------------------------------------------------------
+
+  - job_archive_expired_posters: move past-expiry posters out of active
+    feeds.
+  - job_warn_expiring_posters: notify authors of soon-expiring posters.
+  - job_prune_notifications: delete old read notifications.
+  - job_badges: award contribution badges on qualifying thresholds.
+
+  Jobs run inside the database - no separate worker container is required.
+
+12.11 Project Folder Structure
+--------------------------------------------------------------------------------
+
+  poster/
+  |- README.md  SETUP.md  ARCHITECTURE.md  DATABASE.md  SECURITY.md
+  |- package.json  tsconfig.json  next.config.ts  eslint.config.mjs
+  |- supabase/
+  |   |- migrations/       0001_core.sql ... 0012_news_category.sql
+  |                        (11 files, ordered)
+  |- src/
+  |   |- app/
+  |   |   |- (public)/     landing, login, signup, forgot-password,
+  |   |   |                poster/[id], profile/[id], privacy, terms
+  |   |   |- (app)/        home, create, saved, messages, messages/[id],
+  |   |   |                notifications, settings, applications,
+  |   |   |                moderation, onboarding
+  |   |   |- api/          agent/notices, health, image, upload
+  |   |- components/       app-header, poster-composer, comments-section,
+  |   |                    moderation-console, poster-map, conversation-view,
+  |   |                    feed-tabs, report-dialog, settings-form, ... (40+)
+  |   |- lib/
+  |   |   |- actions/      auth, posters, comments, feed, interactions,
+  |   |   |                messages, moderation, notifications, reports,
+  |   |   |                applications, onboarding, settings
+  |   |   |- supabase/     client.ts, server.ts, admin.ts, database.types.ts
+  |   |   |- auth.ts, comments.ts, feed.ts, reports.ts, email.ts, image.ts
+  |   |   |- disposable-domains.ts, safe-next-path.ts
+  |   |   |- __tests__/    vitest unit tests
+  |   |- proxy.ts          middleware: session refresh + route guards
+  |- scripts/              typecheck, verify-sql, generate-types, bundle-sql
+
+
+================================================================================
+13. SYSTEM DESIGN
+================================================================================
+
+13.1 Module Decomposition
+--------------------------------------------------------------------------------
+
+  M1  Identity & Session      signup, login, Google OAuth, reset, guards
+  M2  Profile & Settings      profiles, preferences, blocks, account delete
+  M3  Discovery               feed tabs, explore, categories, search, map
+  M4  Publishing              applications gate, composer, upload, expiry
+  M5  Interactions            likes, saves, follows, views, sharing
+  M6  Comments                threads, likes, staff removal/restore
+  M7  Messaging               conversations, messages, reactions, presence
+  M8  Notifications           generation, feed, read state, pruning
+  M9  Reporting               report dialog, constraints, weighted queue
+  M10 Moderation Desk         reports console, poster/comment actions,
+                              application review, member search, user
+                              deletion, audit log
+  M11 Creator Studio          author analytics per poster
+  M12 Platform Services       health, agent API, email, scheduled jobs
+
+13.2 Principal Use Cases
+--------------------------------------------------------------------------------
+
+  UC1  Guest browses notices
+    Actor: Anonymous visitor. Flow: open / -> view feed of public posters ->
+    open poster detail -> view images, category, map preview, contact bar.
+    Extension: sign in / sign up from any gated action.
+
+  UC2  Citizen registers and sets up
+    Actor: New user. Flow: signup (email or Google) -> email confirm ->
+    onboarding (interests, city) -> profile created automatically.
+
+  UC3  Citizen interacts with a poster
+    Actor: User. Flow: open poster -> like / save / comment / share ->
+    or Message author / Call / WhatsApp via contact bar.
+
+  UC4  User applies to become a contributor
+    Actor: User. Flow: Poster Mode application (name, phone, photo, city,
+    organization, occupation, reason, links) -> submit -> receive email ->
+    staff reviews -> approved: publishing unlocked; rejected: reason shown.
+
+  UC5  Contributor publishes a notice
+    Actor: Contributor. Flow: Create -> 7-step composer (content -> category
+    -> tags -> images -> contact -> location (geocode + map pin) -> expiry)
+    -> publish -> trigger verifies contribution right -> appears in feeds.
+
+  UC6  User reports abusive content
+    Actor: Any signed-in user. Flow: Report dialog -> choose target type ->
+    choose one of 11 reasons -> optional details -> submit -> unique
+    constraint prevents duplicates; enters weighted moderation queue.
+
+  UC7  Moderator handles a report
+    Actor: Moderator. Flow: /moderation -> open reports sorted by weight ->
+    inspect target + reporter history -> take action (hide/remove poster,
+    remove comment) or resolve as actioned/dismissed with note -> audit row
+    written -> reporter's view of target reflects moderation state.
+
+  UC8  Administrator deletes a member
+    Actor: Admin. Flow: Member search (username/name) -> row -> two-step
+    confirm -> guards checked (self? staff? moderation history?) -> comments
+    removed -> posters removed -> auth user deleted (FK-safe order) ->
+    audit row -> row disappears from search; success toast shown.
+
+  UC9  Author manages expiry
+    Actor: Contributor. Flow: set expiry in composer -> warning
+    notification near expiry -> archived automatically by pg_cron job.
+
+  UC10 Automated agent publishes a notice
+    Actor: Bot. Flow: POST /api/agent/notices with bearer token -> validated
+    -> inserted as bot profile -> visible in feeds.
+
+13.3 Data Flow Diagrams
+--------------------------------------------------------------------------------
+
+Context (Level 0):
+
+  [Citizen] --registration, notices, interactions--> (POSTER SYSTEM)
+  [Citizen] <--feed, notifications, messages---------- (POSTER SYSTEM)
+  [Contributor] --poster payload+images--> (POSTER SYSTEM)
+  [Moderator/Admin] --review decisions--> (POSTER SYSTEM)
+  [Bot Agent] --bearer-authenticated notices--> (POSTER SYSTEM)
+  (POSTER SYSTEM) --> [Supabase DB] read/write
+  (POSTER SYSTEM) --> [Storage] images
+  (POSTER SYSTEM) --> [Resend] decision emails
+  (POSTER SYSTEM) --> [OSM/Nominatim] tiles/geocoding
+
+Level-1 principal flows:
+  F1 Auth flow:      user -> credential/OAuth -> Supabase Auth -> session
+                     cookie -> middleware -> profile auto-create (trigger).
+  F2 Publish flow:   contributor -> composer -> validate (Zod) -> storage
+                     upload -> posters insert (RLS + publish guard trigger)
+                     -> counters -> feeds.
+  F3 Consume flow:   user -> feed query (function) -> RLS-filtered rows ->
+                     card render -> view recorded (salted hash).
+  F4 Discuss flow:   user -> comment insert -> notify author -> realtime ->
+                     counts synced by trigger.
+  F5 Report flow:    user -> report insert (constraint-checked) -> weighted
+                     queue -> staff action -> moderation_actions audit ->
+                     target state change -> notifications/email.
+  F6 Expiry flow:    pg_cron -> archive expired -> warn expiring -> feeds
+                     stay current.
+
+13.4 Key Workflow Descriptions (activity-style)
+--------------------------------------------------------------------------------
+
+  W1 Publishing workflow:
+     Start -> Is contributor approved? No: prompt application. Yes ->
+     Composer step 1..7 -> client validation -> upload images -> server
+     validation -> INSERT posters -> RLS + publish guard trigger -> success
+     -> poster live -> feed indexed.
+
+  W2 Moderation workflow:
+     Report received -> weighted score computed -> appears in staff queue ->
+     staff opens target view -> choose action (hide / remove / dismiss /
+     restore) -> optional note (<=500 chars) -> server action gated by
+     requireStaff -> database update via privileged client ->
+     moderation_actions audit append (immutable) -> report resolved ->
+     UI/toast feedback -> audit queryable later.
+
+  W3 Account deletion workflow (admin):
+     Member search -> select member -> confirm dialog (two-step) ->
+     server checks: target != self; target is not staff; target has no
+     moderation history -> delete comments bottom-up -> delete posters ->
+     delete auth user (profiles cascade) -> audit "deleted_member" ->
+     return success.
+
+  W4 Comment removal/restore:
+     Staff toggles remove -> comments.deleted_at set (soft-delete) ->
+     audience views hide it -> audit comment_hidden -> restore clears
+     deleted_at -> audit comment_restored -> button/chip state reflects
+     current row (never stale UI state).
+
+13.5 Interface / UX Design
+--------------------------------------------------------------------------------
+
+  Screen inventory: 18 pages (Appendix A) + 4 API endpoints.
+
+  Navigation model:
+    - Logged out: landing -> explore/map/poster/profile, auth cards for
+      login/signup/forgot, legal pages in footer.
+    - Logged in (mobile): sticky header (logo + POST) + bottom navigation
+      bar (home, create, saved, messages, notifications) with a swipeable
+      tab strip inside the feed.
+    - Logged in (desktop): full header with search input, wider grids.
+    - Staff: /moderation console with stacked cards: application review,
+      open reports, posters, recent comments, member search (admin).
+
+  Design system:
+    - CSS custom-property design tokens (colour, spacing, radius,
+      typography) with light/dark support.
+    - Consistent primitives: button, input, modal/drawer, chips, toasts.
+    - Motion: purposeful Framer Motion transitions honouring
+      prefers-reduced-motion.
+    - Feedback: sonner toasts for every mutating action (success/failure).
+    - Empty/loading states for every list; skeletons for perceived speed.
+
+  Responsive strategy:
+    - Mobile-first breakpoints; swipeable feed tabs; compact paddings;
+      reduced hero intensity on small screens; tap targets >= 44px.
+
+
+================================================================================
+14. DATABASE DESIGN
+================================================================================
+
+14.1 Overview
+--------------------------------------------------------------------------------
+
+PostgreSQL (Supabase) with 25 tables grouped into 8 domains: identity,
+poster-mode contribution, posters, comments, messaging, notifications,
+moderation, and counters/analytics. Schema is versioned through 11 ordered
+SQL migration files applied to the database; generated TypeScript types
+(src/lib/supabase/database.types.ts) keep the codebase fully typed against
+the schema (npm run db:types).
+
+14.2 Entity Catalog
+--------------------------------------------------------------------------------
+
+  IDENTITY
+  profiles            Core identity: id (= auth.users.id), username,
+                      full_name, avatar, bio, city, role
+                      (user|moderator|admin), created_at.
+  user_preferences    Per-user notification/privacy switches.
+  user_blocks         Block relations (blocker, blocked) - messaging fence.
+  recent_searches     Per-user search history for the explore bar.
+  user_badges         Contribution badges awarded over time.
+
+  POSTER MODE
+  poster_applications Application submissions: details, status
+                      (pending|approved|rejected|suspended), reviewed_by,
+                      reviewed_at, review_note.
+  poster_profiles     Contributor status per user (mirrors approval; the
+                      publish-permission source of truth).
+
+  POSTERS
+  categories          Posters category taxonomy (jobs, rooms, lost & found,
+                      emergency, local government, news, events, services...).
+  posters             The central entity: title, body, author, category,
+                      status (active|hidden|removed|expired), expires_at,
+                      counters, timestamps.
+  poster_locations    Exact latitude/longitude per poster - private; public
+                      reads receive redacted coordinates.
+  poster_likes        (poster_id, user_id) like toggles - composite PK.
+  saved_posters       (poster_id, user_id) bookmarks - composite PK.
+  poster_views        Anonymous view facts: viewer_hash (salted), day,
+                      poster_id - supports analytics without identity.
+  poster_interactions Analytics fact table (taps/clicks per poster).
+  follows             (follower_id, followee_id) follow graph - composite PK.
+
+  COMMENTS
+  comments            Threaded comments (poster_id, user_id, parent_id,
+                      body, deleted_at soft-delete flag, counts).
+  comment_likes       (comment_id, user_id) comment likes - composite PK.
+
+  MESSAGING
+  conversations       Conversation header (kind: direct/group).
+  conversation_participants Membership + last-read state per user.
+  messages            Message bodies (conversation, sender, body, read).
+  message_reactions   Emoji reactions per message.
+
+  NOTIFICATIONS
+  notifications       Polymorphic notification rows (recipient, type,
+                      actor, target, read flag) with pruning job.
+
+  MODERATION & TRUST
+  reports             report_target (poster|comment|user),
+                      report_reason (11 values), reporter, details,
+                      status (open|actioned|dismissed). Unique per
+                      (reporter, target_type, target_id); self-user-reports
+                      blocked by check.
+  moderation_actions  Append-only audit log: moderator, action, target,
+                      note. UPDATE/DELETE blocked by trigger.
+  action_throttle     Rate-limit buckets per user/action/window, used by
+                      the check_rate_limit() function.
+
+14.3 Relationships (Entity-Relationship description)
+--------------------------------------------------------------------------------
+
+  profiles 1---1 auth.users (same UUID, cascade delete)
+  profiles 1---0..1 poster_profiles          (contribution state)
+  profiles 1---0..1 poster_applications      (as applicant, may repeat)
+  profiles 1---n posters                     (creator_id -> profiles.id)
+  profiles 1---n comments                    (author -> profiles.id)
+  profiles 1---n reports                     (reporter_id -> profiles.id)
+  profiles 1---n moderation_actions          (moderator_id, RESTRICT)
+  profiles 1---n follows                     (follower and followee)
+  profiles 1---n conversation_participants   (membership)
+  profiles 1---n messages                    (sender)
+  profiles 1---n notifications               (recipient and actor)
+  posters  1---1 poster_locations            (1:1, cascade)
+  posters  1---n poster_likes / saved_posters / poster_views /
+                    poster_interactions      (all cascade on poster)
+  posters  1---n comments                    (cascade)
+  posters  1---n reports                     (target when poster)
+  categories 1---n posters
+  conversations 1---n messages / participants / message_reactions
+  comments 1---n comment_likes; comments 1---n comments (parent_id,
+                    restrict-style handling via reparent trigger)
+
+  Critical referential notes:
+  - posters.creator_id and moderation_actions.moderator_id are ON DELETE
+    RESTRICT: they force the application's deliberate deletion order (and
+    are why admin account deletion tears content down bottom-up first).
+  - profiles rows cascade from auth.users deletion.
+  - moderation_actions has a trigger that raises on UPDATE and DELETE -
+    the audit trail is append-only by construction.
+
+14.4 Integrity Constraints
+--------------------------------------------------------------------------------
+
+  - Primary keys on every table; composite natural keys for like/save/follow.
+  - Foreign keys with explicit ON DELETE behaviour (CASCADE / RESTRICT).
+  - CHECK constraints on enums-in-practice (status, role, reason, target).
+  - UNIQUE(reporter_id, target_type, target_id) prevents report flooding.
+  - CHECK forbids a user reporting themselves as a user target.
+  - updated_at maintained by set_updated_at trigger.
+  - Counter columns (comment/like/save/view counts) maintained only by
+    triggers (sync_comment_counts, sync_poster_like_count, ...) to prevent
+    drift.
+
+14.5 Indexes (38)
+--------------------------------------------------------------------------------
+
+  Indexes cover: feed sort keys (created_at, status, expires_at), foreign
+  keys used in joins (author, poster, conversation), search (trigram/text
+  search helpers), geo lookups on poster_locations, notification inbox
+  (recipient, read, created_at), and moderation queue (report status,
+  created_at). The exact definitions live in the migration files and are
+  documented in DATABASE.md.
+
+14.6 Triggers (29) - automated integrity and side effects
+--------------------------------------------------------------------------------
+
+  Identity      handle_new_user: auto-create profile on signup
+                trg_profiles_protect: protect core identity rows
+  Posters       trg_posters_publish_guard: verify contributor right on
+                INSERT/UPDATE (security-relevant)
+                trg_posters_redact_location: apply privacy redaction
+                trg_posters_protect: prevent destructive tampering
+                sync_poster_* counters; set_updated_at
+  Comments      trg_comments_protect, trg_comment_reparent,
+                sync_comment_counts, sync_comment_like_count
+  Social        trg_like_notify, trg_save_notify: fan-out notifications
+                sync_poster_like/save/view/tap counters
+  Reports       trg_report_before_insert: reject invalid self-reports
+  Moderation    block_moderation_mutation: block UPDATE/DELETE on
+                moderation_actions (append-only audit)
+  Messaging     trg_message_after_insert: conversation last-message state
+                trg_participants_protect
+  Applications  trg_application_reviewed: promote to contributor on approve
+  Notifications trg_comment_notify, count sync helpers
+
+14.7 Functions / RPC Catalog (47 total, incl. 13 trigger bodies)
+--------------------------------------------------------------------------------
+
+  Security helpers: is_admin, is_staff, is_contributor, is_trusted_writer,
+    profile_role, is_blocked_between.
+  Rate limiting:   check_rate_limit (service-role callers bypass by design).
+  Discovery:       search_posters, nearby_posters, trending_score.
+  Analytics:       record_poster_view (salted hash), record_interaction.
+  Moderation:      award_badge, notify (internal fan-out helper).
+  Messaging:       get_or_create_conversation, mark_conversation_read.
+  Privacy:         redact_coords.
+  Jobs:            job_archive_expired_posters, job_warn_expiring_posters,
+                   job_prune_notifications, job_badges.
+  Counters:        sync_* family, set_updated_at.
+  Trigger bodies:  trg_* family (13).
+
+14.8 Row-Level Security Design (70 policies)
+--------------------------------------------------------------------------------
+
+  Every table has RLS enabled with policies per operation and per role:
+
+  Table class          Read policy                 Write policy
+  -------------------  --------------------------  ----------------------
+  Public content       all (active rows only)      author/role-gated
+  Private rows         owner or staff              owner or staff
+  Counters/likes       owner+public read           insert/delete own only
+  Messages             conversation participants   participants only
+  Reports              reporter + staff            reporter (insert) only
+  moderation_actions   staff read                  NONE (append-only)
+  poster_locations     staff/owner read            owner/staff
+
+  SECURITY DEFINER helpers (is_staff etc.) are used inside policies to
+  avoid recursive profile scans.
+
+14.9 Migration Strategy
+--------------------------------------------------------------------------------
+
+  0001_core.sql              identity, preferences, blocks, badges
+  0002_posters.sql           categories, posters, locations, media
+  0003_social.sql            likes, saves, follows, views, comments
+  0004_notifications_moderation.sql  notifications, reports, throttle
+  0005_functions_triggers.sql        functions + triggers layer
+  0006_rls.sql                      all RLS policies
+  0008_realtime.sql                 publication/channels
+  0009_tap_counters.sql             interaction counters
+  0010_message_reactions.sql        reactions
+  0011_open_posting.sql             guest/trial posting support
+  0012_news_category.sql            news taxonomy addition
+
+  Migrations are forward-only, ordered, reviewable in Git, and verified by
+  scripts/verify-sql.ps1; TypeScript types are regenerated after schema
+  change (npm run db:types).
+
+
+================================================================================
+15. TECHNOLOGY STACK AND JUSTIFICATION
+================================================================================
+
+  Layer         Choice                       Justification / Alternative
+  -----------   --------------------------   ----------------------------
+  Language      TypeScript 5                 Type safety end-to-end;
+                                              alternative (plain JS)
+                                              rejected for defect rate.
+  Framework     Next.js 16 (App Router)      SSR/SEO for public notices,
+                React 19                     server actions, route guards.
+                                              Alternative: SPA + custom API
+                                              (more code, weaker SEO).
+  Styling       Tailwind CSS v4 + tokens     Consistent design system,
+                                              fast iteration, dark mode.
+                Framer Motion                Purposeful animation with
+                                              reduced-motion support.
+  Icons         lucide-react                 Tree-shaken, consistent set.
+  Forms         react-hook-form + Zod 4      One schema validates client
+                                              and server (shared truth).
+  Database      PostgreSQL 18 (Supabase)     Relational integrity, RLS,
+                                              full-text + geo queries.
+                                              Alternative: MongoDB (no row
+                                              security model at this depth).
+  BaaS         Supabase                     Auth+DB+Storage+Realtime+Jobs
+                                              in one managed service;
+                                              replaces 4-5 separate vendors.
+  Auth          Supabase Auth                Email/password + Google OAuth,
+                @supabase/ssr                HTTP-only cookie sessions.
+  Maps          Leaflet + OpenStreetMap      Free, no API key, no billing;
+                + Nominatim                  alternative (Google Maps)
+                                              requires paid key.
+  Email         Resend                       Simple transactional API,
+                                              free tier, optional feature.
+  Toasts        sonner                       Lightweight, accessible.
+  Dates         date-fns                     Tree-shaken formatting.
+  Images        browser-image-compression    Shrink uploads client-side
+                                              before storage.
+  Testing       Vitest + Playwright          Unit + scripted browser
+                                              acceptance tests.
+  Lint/Types    ESLint 9 (next config), tsc  Continuous static analysis.
+  Hosting       Vercel                       Zero-config Next.js, git
+                                              push-to-deploy, edge CDN.
+  VCS           GitHub                       History, review, CI hooks.
+  Reverse proxy CDN/DNS (Cloudflare)      DNS control, TLS, later WAF.
+
+
+================================================================================
+16. KEY ALGORITHMS AND PROCESSING LOGIC
+================================================================================
+
+16.1 Weighted report scoring (moderation triage)
+--------------------------------------------------------------------------------
+
+  Problem: A flat "N reports = remove" rule is trivially weaponisable
+  (brigading) and ignores reporter credibility.
+
+  Design: Each open report contributes weight to its target's priority
+  score based on: severity of reason (illegal/scam > spam/cosmetic),
+  reporter trust history, duplicate/report velocity, and target history
+  (prior upheld actions). The moderation queue sorts by this weighted
+  score so staff review the most severe, corroborated items first.
+  No automated deletion ever occurs from score alone - every action is a
+  deliberate, auditable human decision (never "5 flags = delete").
+
+16.2 Moderation action gate
+--------------------------------------------------------------------------------
+
+  Every moderation server action executes the same invariant sequence:
+
+    requireStaff()/requireAdmin()
+      -> UUID/format validation
+      -> note validation (optional, <= 500 chars)
+      -> fetch target via privileged client
+      -> state guard (idempotence: don't hide an already-removed poster)
+      -> perform update
+      -> append audit row (moderator, action, target, note)
+      -> return typed result
+
+  Because moderation_actions rejects UPDATE/DELETE at trigger level, the
+  audit history is tamper-evident even against a compromised app server.
+
+16.3 Feed ranking
+--------------------------------------------------------------------------------
+
+  - Latest: index-backed ORDER BY created_at DESC with cursor pagination.
+  - Nearby: distance ordering against the user's coordinates over
+    poster_locations (redaction applied for privacy).
+  - Trending: trending_score() in SQL combining interaction counts with
+    recency decay, so freshly popular items rise and old ones age out.
+  - For You: personalised blend using follows, category affinity and
+    recency.
+  All four queries run inside RLS - a hidden/removed poster cannot leak
+  through ranking.
+
+16.4 Rate limiting - check_rate_limit()
+--------------------------------------------------------------------------------
+
+  Sliding-window counters stored in action_throttle (action, bucket,
+  window). Server actions call check_rate_limit(user, action, limit,
+  window) before mutating. Service-role callers (internal jobs) bypass by
+  design. Signup, report submission and guest posting run behind tighter
+  budgets.
+
+16.5 Location privacy - redact_coords()
+--------------------------------------------------------------------------------
+
+  Exact coordinates are sensitive (a "room for rent" pin reveals a home).
+  Exact values live only in poster_locations. Public-facing queries apply
+  redact_coords() to round/jitter coordinates before they leave the
+  database, so even a successful policy bypass would not expose precise
+  addresses.
+
+16.6 Anonymous view tracking
+--------------------------------------------------------------------------------
+
+  Views are counted with viewer_hash = HMAC(VIEW_HASH_SECRET, user or IP
+  + day), enabling de-duplicated daily counts without storing identities;
+  the salt secret is server-only.
+
+16.7 Comment threading & count integrity
+--------------------------------------------------------------------------------
+
+  Comments are one level deep (parent_id optional). The trg_comment_reparent
+  trigger guards parent deletion so children are not orphaned; counter
+  triggers keep posts.comments_count and comment like counts consistent
+  under concurrent writes.
+
+16.8 Account deletion ordering (FK-safe teardown)
+--------------------------------------------------------------------------------
+
+  Direct auth deletion fails: posters.creator_id and
+  moderation_actions.moderator_id are RESTRICT. Algorithm:
+
+    guards: self / staff / moderation-history -> abort
+    for each comment (leaf-first): remove
+    remove user's posters
+    auth.admin.deleteUser(id)   (profiles + preferences cascade)
+    append audit 'deleted_member'
+
+16.9 Scheduled housekeeping (pg_cron)
+--------------------------------------------------------------------------------
+
+  Periodic jobs implement lifecycle automation: archive expired posters,
+  warn authors before expiry, prune read notifications, and award badges -
+  keeping the active feed current without application-level schedulers.
+
+
+================================================================================
+17. SECURITY DESIGN
+================================================================================
+
+  Threat model (what Poster defends against):
+    T1 Broken access control (reading others' private rows, acting as staff)
+    T2 Injection (SQL/XSS through user content)
+    T3 Secret leakage (service key in browser bundle)
+    T4 Open redirect after login
+    T5 Spam/abuse (report flooding, mass signups, guest abuse)
+    T6 Location doxxing (exact home coordinates exposed)
+    T7 Audit tampering (moderator covering tracks)
+    T8 Malicious file upload
+    T9 Account enumeration / disposable-email signups
+    T10 Clickjacking / unsafe headers
+
+  Controls:
+    C1 RLS on 25 tables / 70 policies: authorisation executes inside the
+       database on every query; anon key alone grants only public rows.
+    C2 Service-role key imported only via server-only module; client code
+       cannot reference admin.ts (enforced by build-time `server-only`).
+    C3 Parameterised queries through the Supabase client; no string-built
+       SQL; user text rendered as text nodes (React) - XSS defence.
+    C4 Zod validation at both form layer and server action; length limits
+       (notes <= 500 chars) and enum whitelists.
+    C5 safe-next-path utility sanitises post-login redirects (unit tested).
+    C6 check_rate_limit() throttles sensitive actions; disposable email
+       domains rejected at signup; unique constraints stop report floods.
+    C7 redact_coords() strips exact coordinates from public reads; exact
+       values never leave staff/owner contexts.
+    C8 Append-only moderation_actions (trigger blocks UPDATE/DELETE).
+    C9 Upload path: authenticated /api/upload, client-side compression,
+       image-type validation, private bucket policies.
+    C10 Security headers in next.config.ts (CSP/frame options/etc.),
+        HTTP-only session cookies, TLS everywhere.
+    C11 Staff gate (requireStaff/requireAdmin) precedes every privileged
+        server action; publish permission checked in SQL on insert.
+    C12 Secrets only in environment variables; .env.local git-ignored;
+        documented in SECURITY.md.
+
+  Security verification: automated checks in SECURITY.md's security test
+  matrix plus the acceptance probes of Section 19 (self-deletion guard,
+  staff gates, report constraints).
+
+
+================================================================================
+18. DETAILED MODULE SPECIFICATIONS
+================================================================================
+
+M1 Identity & Session
+  Signup (email/Google), confirmation, sign-in, sign-out, forgot-password,
+  cookie session refresh, route protection matrix (anonymous -> redirect;
+  user -> 403 on staff routes; staff allowed).
+
+M2 Profile & Settings
+  Editable profile fields, avatar upload, preferences toggles, block list,
+  change/danger zones (own account deletion), legal links.
+
+M3 Discovery
+  Feed tabs with swipeable strip; explore filters (category, city, recency);
+  category icons; header search with recent searches; map canvas with
+  clustered markers; public poster detail with SEO metadata.
+
+M4 Publishing
+  Poster Mode application form; approval-triggered promotion; seven-step
+  composer (validation per step, image compression + upload, geocoding,
+  category/tags, contact options, expiry picker); edit/remove own posters.
+
+M5 Interactions
+  Like/save toggles with optimistic UI; follow button; share; view tracker;
+  tap-counter analytics feeding Creator Studio stat tiles.
+
+M6 Comments
+  Threaded comment section with one nesting level; comment likes; author
+  deletion; staff remove/restore (soft delete) with visible "Removed" chip
+  for staff and audit rows.
+
+M7 Messaging
+  Conversation list, thread view, realtime send/receive, read receipts
+  (mark_conversation_read), message reactions, block enforcement,
+  presence indicators.
+
+M8 Notifications
+  Fan-out on like/comment/save/follow/decisions; in-app panel + page;
+  read/unread state; pruning job.
+
+M9 Reporting
+  Reusable report dialog for poster/comment/user targets; eleven reasons;
+  optional free-text details; duplicate prevention; rate limit.
+
+M10 Moderation Desk (/moderation)
+  Cards: pending application review (approve/reject + note); open reports
+  queue with weighted order and target-type views (poster/comment/user);
+  poster grid with Hide/Remove/Restore; recent comments list with
+  Remove/Restore; member search (admin) with two-step account deletion;
+  every action toast-confirmed and audited.
+
+M11 Creator Studio
+  Per-poster analytics: views, likes, saves, interactions over time;
+  stat tiles; performance list of own posters.
+
+M12 Platform Services
+  /api/health heartbeat; /api/agent/notices bearer-authenticated ingestion;
+  Resend emails for application and moderation decisions; pg_cron jobs;
+  sitemap-ready public pages with privacy/terms.
+
+
+================================================================================
+19. TESTING AND QUALITY ASSURANCE
+================================================================================
+
+19.1 Strategy - four automated gates
+--------------------------------------------------------------------------------
+
+  Gate 1 - Static types:     npm run typecheck (tsc --noEmit, zero errors)
+  Gate 2 - Linting:          npm run lint (ESLint, zero warnings-as-errors)
+  Gate 3 - Unit tests:       npm run test (Vitest) - pure logic such as
+                             open-redirect sanitisation and disposable
+                             email domain handling (9 assertions across
+                             2 suites, all passing).
+  Gate 4 - Acceptance tests: scripted Playwright browser tests against a
+                             running build, driving real UI flows and
+                             asserting DOM state, toasts and database
+                             effects (see 19.3).
+
+19.2 What acceptance tests cover (examples from this project)
+--------------------------------------------------------------------------------
+
+  - Admin login flow and route protection.
+  - Comment moderation end-to-end: remove -> chip visible -> button flips
+    to Restore -> restore -> button returns to Remove comment; DB row
+    reflects deleted_at transitions.
+  - Report card actions: poster Hide/Remove, comment Remove/Restore, user
+    account deletion with two-step confirmation and success toast.
+  - Guards: deleting your own account is refused with a clear message.
+  - Throwaway user creation/deletion via privileged client, verified
+    against auth + profiles tables afterwards.
+  - Production smoke test on the deployed domain (login + new sections
+    present).
+
+19.3 Recorded results (this project)
+--------------------------------------------------------------------------------
+
+  Quality gate            Result
+  ----------------------  -----------------------------
+  TypeScript typecheck    PASS (0 errors)
+  ESLint                  PASS (0 errors/warnings)
+  Vitest unit suite       PASS (9/9 tests, 2 files)
+  Acceptance: moderation  PASS (24/24 scripted checks)
+  Acceptance: report card PASS (14/14 scripted checks)
+  Production smoke        PASS (4/4 checks on live site)
+
+  Post-test cleanup: seeded test comments/reports removed; only production
+  data retained - test artefacts are isolated and cleaned automatically.
+
+19.4 Manual QA checklist
+--------------------------------------------------------------------------------
+
+  - Cross-device: 360px phone, 768px tablet, 1440px desktop.
+  - Both colour themes.
+  - Screen reader spot checks (labels, focus order, aria-live toasts).
+  - Slow-3G throttling for first-load sanity.
+  - Empty states, long-content overflow, image aspect ratios.
+
+
+================================================================================
+20. DEPLOYMENT AND OPERATIONS
+================================================================================
+
+20.1 Environments
+--------------------------------------------------------------------------------
+
+  Local:     Next.js dev server + Supabase project (shared staging DB).
+  Production: Vercel project bound to https://poster.dpdns.org, same
+              Supabase project, separate build.
+
+20.2 CI/CD pipeline
+--------------------------------------------------------------------------------
+
+  developer -> git commit -> git push origin main -> Vercel build
+  (install, next build) -> atomic deploy -> production URL.
+  No manual server configuration; rollbacks are one-click in Vercel.
+
+20.3 External configuration (documented in SETUP.md)
+--------------------------------------------------------------------------------
+
+  - Supabase: project, auth providers (email + Google), redirect URLs,
+    storage buckets, email templates, scheduled jobs.
+  - Google Cloud: OAuth consent + client; Search Console DNS verification
+    for brand/logo eligibility.
+  - DNS (Cloudflare): apex + www CNAME to Vercel, TLS auto-renewal.
+  - Resend: domain verification, sender identity.
+  - Vercel: environment variables split PUBLIC vs SERVER-ONLY.
+
+20.4 Runtime operations
+--------------------------------------------------------------------------------
+
+  - Monitoring: /api/health endpoint + hosting dashboards.
+  - Database backups: managed by Supabase (point-in-time on paid tiers;
+    daily snapshots otherwise).
+  - Log hygiene: no secrets logged; server errors surfaced via hosting
+    function logs.
+  - Capacity: free tiers first; scaling path documented (upgrade Supabase
+    compute, enable CDN caching for public pages).
+
+20.5 Configuration management
+--------------------------------------------------------------------------------
+
+  Environment variables are enumerated in .env.example with PUBLIC /
+  SERVER-ONLY annotations (Appendix B). Secrets never enter version
+  control; .env.local is git-ignored.
+
+
+================================================================================
+21. PROJECT MANAGEMENT AND SDLC
+================================================================================
+
+21.1 Methodology
+--------------------------------------------------------------------------------
+
+  Iterative (incremental) development within a waterfall documentation
+  frame: each increment ends with all four quality gates green before the
+  next begins. Requirements were refined as prototypes were validated.
+
+21.2 Phases and milestones
+--------------------------------------------------------------------------------
+
+  Phase  Requirement analysis, feasibility, technology selection     DONE
+  Phase  System design: architecture, ER model, RLS design, UX      DONE
+  Phase  Core build: identity, profiles, feed, poster detail        DONE
+  Phase  Publishing pipeline: applications, composer, upload, map   DONE
+  Phase  Social layer: comments, likes, saves, follows, messaging   DONE
+  Phase  Trust layer: reports, moderation desk, audit log           DONE
+  Phase  Admin powers: member search, account deletion, restore     DONE
+  Phase  Mobile responsiveness & visual polish                      DONE
+  Phase  QA hardening: gates, acceptance tests, bug fixes           DONE
+  Phase  Deployment: domain, DNS, OAuth, production verification    DONE
+  Phase  Documentation & academic submission (this document)        ONGOING
+
+  (Align the above with your academic calendar's week numbers in the
+   submitted copy.)
+
+21.3 Risk analysis
+--------------------------------------------------------------------------------
+
+  Risk                         Likelihood  Impact  Mitigation
+  ---------------------------  ----------  ------  ------------------------
+  Broken access control        Medium      High    RLS + gates + tests
+  Data loss / bad migration    Low         High    ordered migrations, Git
+  Hosting/database outage      Low         Medium  managed providers, health
+  Map/email quota exhaustion   Medium      Low     free-tier monitoring
+  Abuse/spam surge             Medium      Medium  rate limits, unique keys,
+                                                   weighted moderation
+  Scope creep                  High        Medium  strict in/out scope (S8)
+  Secret leak                  Low         Critical server-only imports,
+                                                   git-ignored env files
+
+21.4 Version control discipline
+--------------------------------------------------------------------------------
+
+  Small, message-documented commits on main; three major milestones to
+  date (initial system, mobile responsiveness release, admin moderation
+  powers release), each independently verified before pushing.
+
+
+================================================================================
+22. RESULTS AND DISCUSSION
+================================================================================
+
+  R1. The system is implemented and publicly accessible at
+      https://poster.dpdns.org with all planned modules operational.
+
+  R2. All functional requirements listed in Section 11.1 are implemented;
+      all four quality gates pass with zero defects outstanding (19.3).
+
+  R3. Security objectives are demonstrably met: the acceptance suite proves
+      staff-only actions, self-deletion refusal, immutable audit writes and
+      FK-safe account deletion; 70 RLS policies protect every table.
+
+  R4. Moderation works as a reversible, accountable process: hide/remove
+      and remove/restore cycles verified end-to-end both in UI and database
+      state, with audit rows persisted for every action.
+
+  R5. Mobile-first goal achieved: swipeable tabs, compact cards and bottom
+      navigation validated on phone viewports; desktop experience unchanged
+      and verified separately.
+
+  R6. Discussion: the BaaS architecture reduced the implementation surface
+      (no custom API server) while shifting the security burden into SQL -
+      a favourable trade for a single-developer project, since RLS policies
+      are testable and centralised. The principal scaling levers identified
+      are feed query materialisation and media storage tiers, both
+      deferred to the future-enhancements phase (Section 25).
+
+
+================================================================================
+23. ADVANTAGES OF THE PROPOSED SYSTEM
+================================================================================
+
+  A1. One source of truth for hyperlocal notices - structured, searchable,
+      expiring and archived.
+  A2. Location-native: map + proximity feeds answer "what's near me?".
+  A3. Trust by design: vetted contributors, weighted reporting, reversible
+      moderation, immutable audit trail.
+  A4. Database-enforced security - not UI-deep; even API misuse is blocked
+      by RLS and triggers.
+  A5. Zero marginal cost of operation on free tiers; no ads, no payments.
+  A6. Mobile-first and low-bandwidth friendly; no app store dependency.
+  A7. Realtime messaging and notifications with no extra backend.
+  A8. Extensible: modular actions/components; typed schema accelerates
+      future features.
+  A9. SEO-friendly public pages enable community discovery via search.
+  A10. Fully documented (README, SETUP, ARCHITECTURE, DATABASE, SECURITY).
+
+
+================================================================================
+24. LIMITATIONS
+================================================================================
+
+  (See also L1-L7 in Section 8.3.)
+  - Single-language interface (English).
+  - Human-only moderation; no automated content classification.
+  - Realtime tuned for small conversations, not mass broadcasts.
+  - Free-tier quotas bound media storage and email volume.
+  - Trending/personalisation are SQL-computed; not ML-based.
+
+
+================================================================================
+25. FUTURE ENHANCEMENTS
+================================================================================
+
+  F1.  Progressive Web App installability with offline reading cache.
+  F2.  Push notifications (Web Push) for messages and moderation outcomes.
+  F3.  Nepali language support (i18n) and transliterated search.
+  F4.  ML-assisted triage: pre-flag probable scams for human review.
+  F5.  Moderator analytics dashboard (action volume, response time, SLA).
+  F6.  Organisation-verified accounts (municipalities, NGOs) with badges.
+  F7.  Event calendar view and recurring notices.
+  F8.  Saved searches and smart alerts ("new rooms in my ward").
+  F9.  Media pipeline improvements: server-side thumbnails, AVIF.
+  F10. CI workflow (GitHub Actions) running typecheck/lint/test/Playwright
+       on every pull request.
+  F11. Load testing (k6) and feed query materialisation for scale.
+  F12. Appeal flow: authors contest removals; staff see appeal queue.
+  F13. Exportable analytics for contributors (CSV/PDF).
+  F14. Native wrapper (Capacitor) for app-store distribution.
+
+
+================================================================================
+26. ETHICAL, LEGAL AND PRIVACY CONSIDERATIONS
+================================================================================
+
+  - Data minimisation: exact coordinates redacted publicly; views tracked
+    with salted hashes rather than raw identities.
+  - Right to erasure: users delete their own accounts; administrators can
+    delete accounts with full content teardown (audit records persist as
+    operational logs).
+  - Consent: Google OAuth shares basic profile (name, email, avatar) only;
+    privacy policy documents this.
+  - Content responsibility: clear Terms of Service; enumerated report
+    reasons; human review before removal; reversible actions where
+    possible.
+  - Transparency: append-only moderation audit supports accountability for
+    staff actions.
+  - No dark patterns, no paid manipulation, no sale of user data, no
+    advertising trackers.
+  - Responsible disclosure: SECURITY.md defines the vulnerability reporting
+    channel.
+  - Attribution: map data © OpenStreetMap contributors; geocoding by
+    Nominatim under OSM usage policy.
+
+
+================================================================================
+27. CONCLUSION
+================================================================================
+
+Poster demonstrates that a modern, secure and genuinely useful community
+platform can be engineered with a focused stack: a server-rendered Next.js
+application, a single managed PostgreSQL backend whose Row-Level Security and
+triggers carry the security and integrity burden, and automated quality gates
+that keep the system honest as it grows. The project delivered every core
+objective - structured location-based notices, tiered contribution,
+community interaction, weighted reporting with reversible moderation,
+immutable auditability, mobile-first delivery - and shipped to a public
+production URL with zero outstanding test failures. The documented
+architecture, database and security design provide a sound foundation for the
+future enhancements outlined above, making Poster both a complete academic
+deliverable and a viable real-world product.
+
+
+================================================================================
+28. GLOSSARY
+================================================================================
+
+  RLS          Row-Level Security - PostgreSQL feature enforcing per-row
+               access policies inside the database.
+  Server
+  Action       Next.js mechanism for calling server functions from client
+               code with automatic request handling.
+  Server
+  Component    React component rendered on the server before delivery.
+  BaaS         Backend-as-a-Service; managed backend consumed via API.
+  pg_cron      PostgreSQL extension for scheduling SQL jobs.
+  JWT          JSON Web Token - the user identity carried in requests.
+  Anon key     Public API key; safe for browsers because RLS applies.
+  Service
+  role key     Privileged API key bypassing RLS - server-only secret.
+  Soft delete  Marking a row deleted (deleted_at) instead of removing it.
+  CSRF         Cross-Site Request Forgery.
+  OAuth        Delegated authentication standard (Google sign-in).
+  Geocoding    Converting addresses <-> coordinates.
+  Hyperlocal   Geographically narrow community focus (neighbourhood).
+  Poster       (product term) a notice item in this system.
+  Contributor  An approved "Poster Mode" user who may publish.
+
+
+================================================================================
+29. REFERENCES
+================================================================================
+
+  [1]  Next.js Documentation - App Router, Server Actions, Middleware.
+       https://nextjs.org/docs
+  [2]  React Documentation (React 19). https://react.dev
+  [3]  Supabase Documentation - Postgres, Auth, RLS, Storage, Realtime.
+       https://supabase.com/docs
+  [4]  PostgreSQL Manual - Row Level Security.
+       https://www.postgresql.org/docs/current/row-security.html
+  [5]  Tailwind CSS Documentation. https://tailwindcss.com/docs
+  [6]  Leaflet Documentation. https://leafletjs.com/reference.html
+  [7]  OpenStreetMap Wiki - Tile usage policy & attribution requirements.
+       https://wiki.openstreetmap.org
+  [8]  Zod Documentation. https://zod.dev
+  [9]  OWASP Top Ten (2021). https://owasp.org/www-project-top-ten/
+  [10] Vercel Documentation - Deployments & Environment Variables.
+       https://vercel.com/docs
+  [11] Resend Documentation. https://resend.com/docs
+  [12] Vitest Documentation. https://vitest.dev
+  [13] Playwright Documentation. https://playwright.dev/docs
+  [14] Sommerville, I. - Software Engineering (Pearson) - chapters on
+       requirements, architecture, testing.
+  [15] Pressman, R. S. - Software Engineering: A Practitioner's Approach.
+  [16] Project repository documentation: README.md, SETUP.md,
+       ARCHITECTURE.md, DATABASE.md, SECURITY.md (in-repo).
+
+
+================================================================================
+APPENDIX A - ROUTE (SCREEN) INVENTORY
+================================================================================
+
+  PUBLIC (anonymous accessible)
+  /                       Landing: signature notice-wall hero, CTA
+  /login                  Email/password + Google sign-in
+  /signup                 Registration
+  /forgot-password        Password reset request
+  /poster/[id]            Poster detail (public, SEO)
+  /profile/[id]           Public profile
+  /privacy                Privacy policy
+  /terms                  Terms of service
+
+  AUTHENTICATED (member)
+  /home                   Feed: For You / Nearby / Latest / Trending
+  /create                 Seven-step poster composer
+  /saved                  Bookmarked posters
+  /messages               Conversation list
+  /messages/[id]          Conversation thread (realtime)
+  /notifications          Notification centre
+  /settings               Profile / preferences / account
+  /onboarding             First-run guided setup
+  /applications           Poster Mode application + status
+
+  STAFF
+  /moderation             Moderation Desk: applications, reports queue,
+                          poster controls, recent comments, member search,
+                          admin account deletion
+
+  API
+  GET  /api/health        Service heartbeat
+  GET  /api/image         Authorised image read/proxy
+  POST /api/upload        Authenticated image upload
+  POST /api/agent/notices Bearer-authenticated bot ingestion
+
+
+================================================================================
+APPENDIX B - ENVIRONMENT VARIABLES
+================================================================================
+
+  PUBLIC (safe in browser)
+    NEXT_PUBLIC_SUPABASE_URL        Supabase project URL
+    NEXT_PUBLIC_SUPABASE_ANON_KEY   Public anon/publishable key (RLS-safe)
+    NEXT_PUBLIC_SITE_URL            Canonical URL (SEO, OAuth redirects)
+    NEXT_PUBLIC_MAP_TILE_URL        OSM tile template
+    NEXT_PUBLIC_MAP_ATTRIBUTION     Map attribution string
+
+  SERVER ONLY (never exposed)
+    SUPABASE_SERVICE_ROLE_KEY       Privileged DB access (bypasses RLS)
+    RESEND_API_KEY                  Transactional email API key
+    EMAIL_FROM                      Verified sender identity
+    EMAIL_FALLBACK_TO               Dev fallback recipient
+    AGENT_API_KEY                   Bearer token for bot ingestion
+    AGENT_USER_ID                   Bot profile id
+    VIEW_HASH_SECRET                Salt for anonymous view hashing
+    NODE_ENV                        development | production
+
+
+================================================================================
+APPENDIX C - DEVELOPMENT HISTORY, SCRIPTS AND QUALITY GATES
+================================================================================
+
+  Repository milestones (main branch):
+    - Initial commit: full system (auth, feed, publishing, social,
+      messaging, moderation, docs).
+    - Mobile responsiveness release: header stripped to Logo+POST,
+      swipeable feed tabs and category pills, compact paddings, legal
+      footer with Privacy/Terms pages.
+    - Admin moderation powers release: comment remove/restore, member
+      search with account deletion, report-card comment/user actions,
+      optional-note validation fix.
+
+  npm scripts:
+    npm run dev         development server (localhost:3000)
+    npm run build       production build
+    npm run start       serve production build
+    npm run lint        ESLint
+    npm run typecheck   tsc --noEmit (typed database integration)
+    npm run test        Vitest unit tests
+    npm run db:types    regenerate database types from schema
+    npm run db:bundle   bundle SQL for review
+    npm run verify:sql  SQL migration verification script
+
+  Quality gates (must be green before every push):
+    1. typecheck   2. lint   3. unit tests   4. acceptance probes
+    5. production smoke test after deploy
+
+================================================================================ END OF DOCUMENT
