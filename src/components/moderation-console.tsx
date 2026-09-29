@@ -1,21 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Eye, EyeOff, FileText, Gavel, Loader2, Newspaper, RotateCcw, ShieldAlert, Trash2, X } from "lucide-react";
+import { Check, Eye, EyeOff, FileText, Gavel, Loader2, MessageSquare, Newspaper, RotateCcw, Search, ShieldAlert, Trash2, UserX, X } from "lucide-react";
 
 import {
+  deleteMemberAccount,
   resolveReport,
   reviewApplication,
+  searchMembers,
+  setCommentModeration,
   setPosterModeration,
+  type MemberSearchRow,
 } from "@/lib/actions/moderation";
 import { relativeTime } from "@/lib/format";
 
 export type ReportTargetView =
   | { type: "poster"; id: string; title: string; status: string }
-  | { type: "comment"; id: string; posterId: string; excerpt: string }
+  | { type: "comment"; id: string; posterId: string; excerpt: string; deleted: boolean }
   | { type: "user"; id: string; username: string; fullName: string | null }
   | { type: "missing" };
 
@@ -62,6 +66,16 @@ export type PostView = {
   creator: string | null;
 };
 
+export type CommentRowView = {
+  id: string;
+  posterId: string;
+  posterTitle: string | null;
+  body: string;
+  author: string | null;
+  deleted: boolean;
+  createdAt: string;
+};
+
 const ACTION_MESSAGES: Record<string, string> = {
   forbidden: "Staff access required.",
   already_handled: "Already handled — refresh the queue.",
@@ -70,6 +84,11 @@ const ACTION_MESSAGES: Record<string, string> = {
   bad_id: "Invalid item.",
   rate_limited: "Slow down — try again shortly.",
   error: "Something went wrong. Try again.",
+  self_target: "You can't delete your own account.",
+  staff_account: "Staff accounts can't be deleted here.",
+  staff_history: "That account has moderation history and can't be deleted.",
+  empty_query: "Type a name or username to search.",
+  bad_query: "Search is limited to 50 characters.",
 };
 
 function reportError(error: string): string {
@@ -81,9 +100,18 @@ type Props = {
   applications: ApplicationView[];
   actions: AuditView[];
   posts: PostView[];
+  comments: CommentRowView[];
+  canManageUsers: boolean;
 };
 
-export function ModerationConsole({ reports, applications, actions, posts }: Props) {
+export function ModerationConsole({
+  reports,
+  applications,
+  actions,
+  posts,
+  comments,
+  canManageUsers,
+}: Props) {
   return (
     <div className="space-y-8">
       <section className="space-y-4">
@@ -112,7 +140,11 @@ export function ModerationConsole({ reports, applications, actions, posts }: Pro
         ) : (
           <div className="space-y-4">
             {reports.map((report) => (
-              <ReportCard key={report.id} report={report} />
+              <ReportCard
+                key={report.id}
+                report={report}
+                canManageUsers={canManageUsers}
+              />
             ))}
           </div>
         )}
@@ -135,6 +167,26 @@ export function ModerationConsole({ reports, applications, actions, posts }: Pro
           )}
         </div>
       </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="size-4 text-crimson" aria-hidden />
+          <h2 className="eyebrow !mb-0">Recent comments · {comments.length}</h2>
+        </div>
+        <div className="notice p-0">
+          {comments.length === 0 ? (
+            <p className="px-5 py-6 text-center text-sm text-stone">No comments yet.</p>
+          ) : (
+            <ul>
+              {comments.map((comment) => (
+                <CommentRow key={comment.id} comment={comment} />
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <MemberSearch canManageUsers={canManageUsers} />
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
@@ -183,14 +235,20 @@ export function ModerationConsole({ reports, applications, actions, posts }: Pro
 
 function PostRow({ post }: { post: PostView }) {
   const router = useRouter();
-  const [busy, setBusy] = useState<null | "hidden" | "active">(null);
+  const [busy, setBusy] = useState<null | "hidden" | "active" | "removed">(null);
 
-  async function moderate(next: "hidden" | "active") {
+  async function moderate(next: "hidden" | "active" | "removed") {
     if (busy) return;
     setBusy(next);
     const result = await setPosterModeration(post.id, next);
     if (result.ok) {
-      toast.success(next === "hidden" ? "Poster hidden" : "Poster restored");
+      toast.success(
+        next === "hidden"
+          ? "Poster hidden"
+          : next === "active"
+            ? "Poster restored"
+            : "Poster removed",
+      );
       router.refresh();
     } else {
       toast.error(reportError(result.error));
@@ -228,7 +286,22 @@ function PostRow({ post }: { post: PostView }) {
           Hide
         </button>
       ) : null}
-      {post.status === "hidden" ? (
+      {post.status !== "removed" ? (
+        <button
+          type="button"
+          onClick={() => void moderate("removed")}
+          disabled={busy !== null}
+          className="btn btn-ghost !px-2 !py-1 text-xs !text-crimson"
+        >
+          {busy === "removed" ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          ) : (
+            <Trash2 className="size-3.5" aria-hidden />
+          )}
+          Remove
+        </button>
+      ) : null}
+      {post.status === "hidden" || post.status === "removed" ? (
         <button
           type="button"
           onClick={() => void moderate("active")}
@@ -243,6 +316,78 @@ function PostRow({ post }: { post: PostView }) {
           Restore
         </button>
       ) : null}
+    </li>
+  );
+}
+
+function CommentRow({ comment }: { comment: CommentRowView }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<null | "hidden" | "active">(null);
+
+  async function moderate(next: "hidden" | "active") {
+    if (busy) return;
+    setBusy(next);
+    const result = await setCommentModeration(comment.id, next);
+    if (result.ok) {
+      toast.success(next === "hidden" ? "Comment removed" : "Comment restored");
+      router.refresh();
+    } else {
+      toast.error(reportError(result.error));
+    }
+    setBusy(null);
+  }
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-3 last:border-b-0">
+      <span
+        className={`max-w-full min-w-0 truncate text-sm sm:max-w-[24rem] ${
+          comment.deleted ? "text-stone line-through" : "text-ink"
+        }`}
+      >
+        {comment.body.replace(/\s+/g, " ").trim() || "(empty)"}
+      </span>
+      {comment.deleted ? <span className="chip">removed</span> : null}
+      <Link
+        href={`/poster/${comment.posterId}`}
+        className="text-xs text-ink underline hover:no-underline"
+      >
+        {comment.posterTitle ? comment.posterTitle.slice(0, 28) : "open thread"}
+      </Link>
+      <span className="text-xs text-stone">
+        {comment.author ? `@${comment.author}` : "member"}
+      </span>
+      <span className="ml-auto text-xs text-stone">
+        {relativeTime(comment.createdAt)}
+      </span>
+      {comment.deleted ? (
+        <button
+          type="button"
+          onClick={() => void moderate("active")}
+          disabled={busy !== null}
+          className="btn btn-ghost !px-2 !py-1 text-xs"
+        >
+          {busy === "active" ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          ) : (
+            <RotateCcw className="size-3.5" aria-hidden />
+          )}
+          Restore
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void moderate("hidden")}
+          disabled={busy !== null}
+          className="btn btn-ghost !px-2 !py-1 text-xs !text-crimson"
+        >
+          {busy === "hidden" ? (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          ) : (
+            <Trash2 className="size-3.5" aria-hidden />
+          )}
+          Remove
+        </button>
+      )}
     </li>
   );
 }
@@ -352,10 +497,17 @@ function ApplicationCard({ application }: { application: ApplicationView }) {
   );
 }
 
-function ReportCard({ report }: { report: ReportView }) {
+function ReportCard({
+  report,
+  canManageUsers,
+}: {
+  report: ReportView;
+  canManageUsers: boolean;
+}) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmUser, setConfirmUser] = useState(false);
 
   async function closeReport(outcome: "actioned" | "dismissed") {
     if (busy) return;
@@ -385,7 +537,45 @@ function ReportCard({ report }: { report: ReportView }) {
     setBusy(null);
   }
 
+  async function moderateComment(next: "hidden" | "active") {
+    if (busy || report.target.type !== "comment") return;
+    setBusy(`comment:${next}`);
+    const result = await setCommentModeration(
+      report.target.id,
+      next,
+      note.trim() || undefined,
+    );
+    if (result.ok) {
+      toast.success(next === "hidden" ? "Comment removed" : "Comment restored");
+      router.refresh();
+    } else {
+      toast.error(reportError(result.error));
+    }
+    setBusy(null);
+  }
+
+  async function removeMember() {
+    if (busy || report.target.type !== "user") return;
+    if (!confirmUser) {
+      setConfirmUser(true);
+      return;
+    }
+    setBusy("user");
+    const result = await deleteMemberAccount(report.target.id, note.trim() || undefined);
+    if (result.ok) {
+      toast.success("Account deleted");
+      setConfirmUser(false);
+      router.refresh();
+    } else {
+      toast.error(reportError(result.error));
+      setConfirmUser(false);
+    }
+    setBusy(null);
+  }
+
   const poster = report.target.type === "poster" ? report.target : null;
+  const comment = report.target.type === "comment" ? report.target : null;
+  const user = report.target.type === "user" ? report.target : null;
 
   return (
     <article className="notice space-y-4">
@@ -424,10 +614,13 @@ function ReportCard({ report }: { report: ReportView }) {
               “{report.target.excerpt}”{" "}
               <Link
                 href={`/poster/${report.target.posterId}`}
-                    className="text-xs text-ink underline hover:no-underline"
+                className="text-xs text-ink underline hover:no-underline"
               >
                 open thread
-              </Link>
+              </Link>{" "}
+              {report.target.deleted ? (
+                <span className="chip !border-crimson/40 !text-crimson">removed</span>
+              ) : null}
             </p>
           ) : report.target.type === "user" ? (
             <p className="mt-1 text-sm text-ink">
@@ -524,9 +717,178 @@ function ReportCard({ report }: { report: ReportView }) {
               ) : null}
             </>
           ) : null}
+          {comment ? (
+            <>
+              {comment.deleted ? (
+                <button
+                  type="button"
+                  onClick={() => void moderateComment("active")}
+                  disabled={busy !== null}
+                  className="btn btn-ghost"
+                >
+                  {busy === "comment:active" ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <RotateCcw className="size-4" aria-hidden />
+                  )}
+                  Restore comment
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void moderateComment("hidden")}
+                  disabled={busy !== null}
+                  className="btn btn-ghost !text-crimson"
+                >
+                  {busy === "comment:hidden" ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Trash2 className="size-4" aria-hidden />
+                  )}
+                  Remove comment
+                </button>
+              )}
+            </>
+          ) : null}
+          {user && canManageUsers ? (
+            <button
+              type="button"
+              onClick={() => void removeMember()}
+              disabled={busy !== null}
+              className={`btn btn-ghost ${confirmUser ? "!bg-crimson !text-white" : "!text-crimson"}`}
+            >
+              {busy === "user" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <UserX className="size-4" aria-hidden />
+              )}
+              {confirmUser ? "Confirm delete account" : "Delete account"}
+            </button>
+          ) : null}
         </div>
       </div>
     </article>
+  );
+}
+
+function MemberSearch({ canManageUsers }: { canManageUsers: boolean }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [results, setResults] = useState<MemberSearchRow[]>([]);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function runSearch(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    const result = await searchMembers(query);
+    if (result.ok) {
+      setResults(result.members);
+      setSearched(true);
+    } else {
+      toast.error(reportError(result.error));
+    }
+    setBusy(false);
+  }
+
+  async function removeMember(member: MemberSearchRow) {
+    if (deletingId) return;
+    if (confirmId !== member.id) {
+      setConfirmId(member.id);
+      return;
+    }
+    setDeletingId(member.id);
+    const result = await deleteMemberAccount(member.id);
+    if (result.ok) {
+      toast.success(`Deleted ${member.username ? "@" + member.username : "member"}`);
+      setResults((rows) => rows.filter((row) => row.id !== member.id));
+      setConfirmId(null);
+      router.refresh();
+    } else {
+      toast.error(reportError(result.error));
+      setConfirmId(null);
+    }
+    setDeletingId(null);
+  }
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Search className="size-4 text-crimson" aria-hidden />
+        <h2 className="eyebrow !mb-0">Member search</h2>
+      </div>
+      <div className="notice space-y-3">
+        <form onSubmit={(event) => void runSearch(event)} className="flex gap-2">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            maxLength={50}
+            placeholder="Username or display name"
+            aria-label="Search members"
+            className={INPUT_CLASS}
+          />
+          <button type="submit" disabled={busy} className="btn btn-primary shrink-0">
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <Search className="size-4" aria-hidden />
+            )}
+            Search
+          </button>
+        </form>
+        {searched && results.length === 0 ? (
+          <p className="text-sm text-stone">No members matched.</p>
+        ) : null}
+        {results.length > 0 ? (
+          <ul>
+            {results.map((member) => (
+              <li
+                key={member.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3 last:border-b-0"
+              >
+                <Link
+                  href={`/profile/${member.id}`}
+                  className="text-sm font-semibold text-ink hover:underline"
+                >
+                  {member.fullName ||
+                    (member.username ? `@${member.username}` : "member")}
+                </Link>
+                <span
+                  className={`chip ${member.role !== "user" ? "!border-crimson/40 !text-crimson" : ""}`}
+                >
+                  {member.role}
+                </span>
+                {member.isVerified ? <span className="chip">verified</span> : null}
+                <span className="text-xs text-stone">{member.postCount} posts</span>
+                <span className="ml-auto text-xs text-stone">
+                  {relativeTime(member.createdAt)}
+                </span>
+                {canManageUsers ? (
+                  <button
+                    type="button"
+                    onClick={() => void removeMember(member)}
+                    disabled={deletingId !== null}
+                    className={`btn btn-ghost !px-2 !py-1 text-xs ${
+                      confirmId === member.id ? "!bg-crimson !text-white" : "!text-crimson"
+                    }`}
+                  >
+                    {deletingId === member.id ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    ) : (
+                      <UserX className="size-3.5" aria-hidden />
+                    )}
+                    {confirmId === member.id ? "Confirm delete" : "Delete"}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </section>
   );
 }
 

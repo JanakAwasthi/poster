@@ -68,7 +68,7 @@ export async function resolveReport(
   if (!isUuid(reportId)) return fail("bad_id");
   if (outcome !== "actioned" && outcome !== "dismissed") return fail("bad_id");
 
-  const parsed = noteSchema.safeParse(note ?? undefined);
+  const parsed = noteSchema.safeParse(note ?? "");
   if (!parsed.success) return fail("note_too_long");
   const resolutionNote = parsed.data === "" ? null : parsed.data;
 
@@ -157,7 +157,7 @@ export async function reviewApplication(
   if (!isUuid(applicationId)) return fail("bad_id");
   if (decision !== "approved" && decision !== "rejected") return fail("bad_id");
 
-  const parsed = noteSchema.safeParse(note ?? undefined);
+  const parsed = noteSchema.safeParse(note ?? "");
   if (!parsed.success) return fail("note_too_long");
   const reviewNote = parsed.data === "" ? null : parsed.data;
 
@@ -244,7 +244,7 @@ export async function setPosterModeration(
   if (!isUuid(posterId)) return fail("bad_id");
   if (next !== "hidden" && next !== "active" && next !== "removed") return fail("bad_id");
 
-  const parsed = noteSchema.safeParse(reason ?? undefined);
+  const parsed = noteSchema.safeParse(reason ?? "");
   if (!parsed.success) return fail("note_too_long");
   const reasonNote = parsed.data === "" ? null : parsed.data;
 
@@ -293,4 +293,183 @@ export async function setPosterModeration(
   });
 
   return { ok: true, status: next };
+}
+
+export type CommentModerationStatus = "hidden" | "active";
+
+export async function setCommentModeration(
+  commentId: string,
+  next: CommentModerationStatus,
+  reason?: string,
+): Promise<ActionResult<{ status: CommentModerationStatus }>> {
+  const staff = await requireStaff();
+  if (!staff) return fail("forbidden");
+  if (!isUuid(commentId)) return fail("bad_id");
+  if (next !== "hidden" && next !== "active") return fail("bad_id");
+
+  const parsed = noteSchema.safeParse(reason ?? "");
+  if (!parsed.success) return fail("note_too_long");
+  const reasonNote = parsed.data === "" ? null : parsed.data;
+
+  const admin = createAdminClient();
+  const { data: comment } = await admin
+    .from("comments")
+    .select("id, user_id, deleted_at")
+    .eq("id", commentId)
+    .maybeSingle();
+
+  if (!comment) return fail("not_found");
+  const isDeleted = comment.deleted_at !== null;
+  if ((next === "hidden" && isDeleted) || (next === "active" && !isDeleted)) {
+    return fail("already_handled");
+  }
+
+  const { error } = await admin
+    .from("comments")
+    .update({ deleted_at: next === "hidden" ? new Date().toISOString() : null })
+    .eq("id", commentId);
+
+  if (error) return fail("error");
+
+  await writeAudit(staff.moderatorId, {
+    action: next === "hidden" ? "comment_hidden" : "comment_restored",
+    target_type: "comment",
+    target_id: commentId,
+    reason: reasonNote,
+  });
+
+  await staff.session.supabase.rpc("notify", {
+    p_user_id: comment.user_id,
+    p_type: next === "hidden" ? "moderation_hidden" : "moderation_restored",
+    p_actor_id: staff.moderatorId,
+    p_entity_type: "comment",
+    p_entity_id: commentId,
+    p_data: { reason: reasonNote },
+  });
+
+  return { ok: true, status: next };
+}
+
+export async function deleteMemberAccount(
+  userId: string,
+  reason?: string,
+): Promise<ActionResult> {
+  const session = await requireAuth();
+  if (session.profile?.role !== "admin") return fail("forbidden");
+  if (!isUuid(userId)) return fail("bad_id");
+  if (userId === session.userId) return fail("self_target");
+
+  const parsed = noteSchema.safeParse(reason ?? "");
+  if (!parsed.success) return fail("note_too_long");
+  const reasonNote = parsed.data === "" ? null : parsed.data;
+
+  const admin = createAdminClient();
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id, username, role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile) return fail("not_found");
+  if (profile.role === "admin" || profile.role === "moderator") {
+    return fail("staff_account");
+  }
+
+  const { count: history } = await admin
+    .from("moderation_actions")
+    .select("id", { count: "exact", head: true })
+    .eq("moderator_id", userId);
+  if ((history ?? 0) > 0) return fail("staff_history");
+
+  const { data: posters } = await admin
+    .from("posters")
+    .select("id")
+    .eq("creator_id", userId);
+  const posterIds = (posters ?? []).map((row) => row.id);
+
+  let removedComments = 0;
+  if (posterIds.length > 0) {
+    const { data: comments } = await admin
+      .from("comments")
+      .select("id, parent_id")
+      .in("poster_id", posterIds);
+    if (comments === null) return fail("error");
+
+    const remaining = new Map<string, string | null>(
+      comments.map((row) => [row.id, row.parent_id]),
+    );
+    while (remaining.size > 0) {
+      const referenced = new Set(
+        [...remaining.values()].filter((value): value is string => value !== null),
+      );
+      const leaves = [...remaining.keys()].filter((id) => !referenced.has(id));
+      if (leaves.length === 0) return fail("error");
+      const { error } = await admin.from("comments").delete().in("id", leaves);
+      if (error) return fail("error");
+      removedComments += leaves.length;
+      for (const id of leaves) remaining.delete(id);
+    }
+
+    const { error } = await admin.from("posters").delete().in("id", posterIds);
+    if (error) return fail("error");
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) return fail("error");
+
+  await writeAudit(session.userId, {
+    action: "deleted_member",
+    target_type: "user",
+    target_id: userId,
+    reason: reasonNote,
+    metadata: {
+      username: profile.username,
+      posters: posterIds.length,
+      comments: removedComments,
+    },
+  });
+
+  return { ok: true };
+}
+
+export type MemberSearchRow = {
+  id: string;
+  username: string | null;
+  fullName: string | null;
+  role: string;
+  isVerified: boolean;
+  postCount: number;
+  createdAt: string;
+};
+
+export async function searchMembers(
+  query: string,
+): Promise<ActionResult<{ members: MemberSearchRow[] }>> {
+  const staff = await requireStaff();
+  if (!staff) return fail("forbidden");
+
+  const term = query.trim().replace(/[,%_()\\]/g, " ").replace(/\s+/g, " ").trim();
+  if (term.length < 1) return fail("empty_query");
+  if (term.length > 50) return fail("bad_query");
+
+  const { data, error } = await staff.session.supabase
+    .from("profiles")
+    .select("id, username, full_name, role, is_verified, post_count, created_at")
+    .or(`username.ilike.%${term}%,full_name.ilike.%${term}%`)
+    .order("created_at", { ascending: false })
+    .limit(8);
+
+  if (error) return fail("error");
+
+  const members: MemberSearchRow[] = (data ?? []).map((row) => ({
+    id: row.id,
+    username: row.username,
+    fullName: row.full_name,
+    role: row.role,
+    isVerified: row.is_verified,
+    postCount: row.post_count,
+    createdAt: row.created_at,
+  }));
+
+  return { ok: true, members };
 }
