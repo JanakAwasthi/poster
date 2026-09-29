@@ -23,7 +23,7 @@ export function ExpandableText({ text, href, previewLength = 400, className }: P
       <p className={className}>{preview}</p>
       <Link
         href={href}
-        className="mono mt-1 inline-block text-xs uppercase tracking-[0.1em] text-stone transition-colors hover:text-ink"
+        className="mono mt-1 block text-xs uppercase tracking-[0.1em] text-stone transition-colors hover:text-ink"
       >
         Show more
       </Link>
