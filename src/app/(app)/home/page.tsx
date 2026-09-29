@@ -88,11 +88,11 @@ export default async function HomePage({
     "";
 
   return (
-    <main className="shell py-6 sm:py-7">
+    <main className="shell py-4 min-[769px]:py-7">
       <div className="mx-auto w-full max-w-[1240px]">
       <header
         data-reveal
-        className="flex flex-wrap items-end justify-between gap-4 max-[768px]:flex-col max-[768px]:items-start"
+        className="flex flex-wrap items-end justify-between gap-4 max-[768px]:flex-col max-[768px]:items-start max-[768px]:gap-3"
       >
         <div className="max-w-2xl">
           {session ? (
@@ -122,7 +122,7 @@ export default async function HomePage({
         </div>
         <Link
           href={session ? "/create" : "/signup"}
-          className="btn btn-signal shrink-0"
+          className="btn btn-signal shrink-0 max-[768px]:w-full"
         >
           {session ? (
             <>
@@ -138,17 +138,17 @@ export default async function HomePage({
         </Link>
       </header>
 
-      <div className="awning mt-5" aria-hidden />
+      <div className="awning mt-5 max-[768px]:mt-3" aria-hidden />
 
       {/* The wire: what just went up, crawling across the board. */}
       {wireItems.length > 1 ? (
-        <div className="mt-5">
+        <div className="mt-5 max-[768px]:mt-3">
           <NoticeWire items={wireItems} />
         </div>
       ) : null}
 
       {/* The feed, and the toolbar that drives it. */}
-      <div className="mt-5 grid gap-6 min-[1025px]:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mt-5 grid gap-6 max-[768px]:mt-4 min-[1025px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           {/* Toolbar: order tabs above the category rail — all plain
               links, so every state is a shareable URL. Borderless: the
@@ -160,7 +160,7 @@ export default async function HomePage({
           >
             <div>
               <FeedTabs tabs={tabs} active={tab} keep={keep} />
-              <div className="mt-3">
+              <div className="mt-3 max-[768px]:mt-2">
                 <CategoryRail
                   q={q}
                   cat={cat}
@@ -171,7 +171,7 @@ export default async function HomePage({
             </div>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-6 max-[768px]:mt-4">
             <PosterGrid
               key={`${tab}|${q}|${cat}`}
               tab={tab}
@@ -242,6 +242,26 @@ export default async function HomePage({
       </div>
 
       <HowBand />
+
+      <footer
+        aria-label="Legal"
+        className="hidden pb-[100px] pt-8 text-center max-[768px]:block"
+      >
+        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-stone">
+          <Link
+            href="/privacy"
+            className="transition-colors hover:text-ink"
+          >
+            Privacy Policy
+          </Link>
+          <Link
+            href="/terms"
+            className="transition-colors hover:text-ink"
+          >
+            Terms of Service
+          </Link>
+        </nav>
+      </footer>
       </div>
     </main>
   );

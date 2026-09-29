@@ -136,7 +136,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
       {/* Boarding-pass stub taped at the sheet's corner. */}
       <span className="tape-corner" aria-hidden="true" />
 
-      <div className="p-6">
+      <div className="p-6 max-[768px]:p-4">
         {/* Top row: category leads, the timestamp rides the right edge. */}
         <div className="flex items-center gap-2">
           <span
@@ -238,14 +238,14 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
 
       {/* Action rail: no divider — the content's own bottom padding plus
           this top padding replace it, so the pills float on the foot. */}
-      <div className="flex items-center justify-between gap-2 px-6 pb-3 pt-4">
+      <div className="flex items-center justify-between gap-2 px-6 pb-3 pt-4 max-[768px]:gap-1 max-[768px]:px-4 max-[768px]:pt-3">
         <button
           type="button"
           onClick={toggleLike}
           disabled={busy === "like"}
           aria-pressed={liked}
           aria-label={liked ? "Remove like" : "Like this notice"}
-          className={`flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium transition-colors duration-200 hover:bg-wall disabled:opacity-60 ${
+          className={`flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium max-[768px]:gap-1 max-[768px]:whitespace-nowrap max-[768px]:px-2 max-[768px]:text-xs transition-colors duration-200 hover:bg-wall disabled:opacity-60 ${
             liked ? "text-crimson" : "text-ink-soft hover:text-ink"
           }`}
         >
@@ -265,7 +265,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
 
         <Link
           href={`/poster/${item.id}`}
-          className="flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium text-ink-soft transition-colors duration-200 hover:bg-wall hover:text-ink"
+          className="flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium max-[768px]:gap-1 max-[768px]:whitespace-nowrap max-[768px]:px-2 max-[768px]:text-xs text-ink-soft transition-colors duration-200 hover:bg-wall hover:text-ink"
           aria-label="Open comments"
         >
           <MessageCircle className="h-4 w-4" aria-hidden />
@@ -278,7 +278,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
           type="button"
           onClick={share}
           aria-label="Share this notice"
-          className="flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium text-ink-soft transition-colors duration-200 hover:bg-wall hover:text-ink"
+          className="flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium max-[768px]:gap-1 max-[768px]:whitespace-nowrap max-[768px]:px-2 max-[768px]:text-xs text-ink-soft transition-colors duration-200 hover:bg-wall hover:text-ink"
         >
           <Share2 className="h-4 w-4" aria-hidden />
           <span className="hidden xs:inline">Share</span>
@@ -290,7 +290,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
           disabled={busy === "save"}
           aria-pressed={saved}
           aria-label={saved ? "Remove from saved" : "Save this notice"}
-          className={`flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium transition-colors duration-200 hover:bg-wall disabled:opacity-60 ${
+          className={`flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium max-[768px]:gap-1 max-[768px]:whitespace-nowrap max-[768px]:px-2 max-[768px]:text-xs transition-colors duration-200 hover:bg-wall disabled:opacity-60 ${
             saved ? "text-moss" : "text-ink-soft hover:text-ink"
           }`}
         >

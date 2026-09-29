@@ -47,7 +47,7 @@ export function FeedTabs({
   return (
     <nav
       aria-label="Feed order"
-      className="flex flex-wrap items-center gap-1 max-[768px]:flex-col max-[768px]:items-start"
+      className="flex flex-wrap items-center gap-1 max-[768px]:flex-nowrap max-[768px]:overflow-x-auto max-[768px]:pb-1"
     >
       {tabs.map((tab) => {
         const isActive = tab === active;

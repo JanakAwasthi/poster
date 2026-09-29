@@ -147,10 +147,28 @@ export default async function ProfilePage({ params }: PageProps) {
 
           <div className="shrink-0">
             {isSelf ? (
-              <Link href="/settings" className="btn btn-ghost">
-                <Pencil aria-hidden className="h-4 w-4" />
-                Edit profile
-              </Link>
+              <div className="flex flex-col items-end gap-2">
+                <Link href="/settings" className="btn btn-ghost">
+                  <Pencil aria-hidden className="h-4 w-4" />
+                  Edit profile
+                </Link>
+                <div className="hidden flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm max-[768px]:flex">
+                  <Link
+                    href="/notifications"
+                    className="text-ink-soft transition-colors hover:text-ink"
+                  >
+                    Notifications
+                  </Link>
+                  {profile.role === "moderator" || profile.role === "admin" ? (
+                    <Link
+                      href="/moderation"
+                      className="text-ink-soft transition-colors hover:text-ink"
+                    >
+                      Moderation
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <FollowButton

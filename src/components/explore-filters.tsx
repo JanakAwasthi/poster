@@ -33,7 +33,7 @@ export function CategoryRail({
   return (
     <nav
       aria-label="Filter by category"
-      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 max-[768px]:flex-col max-[768px]:overflow-x-visible"
+      className="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1"
     >
       <Link
         href={feedHref("/home", tab, { q })}

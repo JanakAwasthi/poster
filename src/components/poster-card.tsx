@@ -277,7 +277,7 @@ export function PosterCard({
       <span className="tape-corner" aria-hidden="true" />
 
       {/* Medallion: what this notice IS, before who posted it. */}
-      <header className="flex items-center gap-3 px-5 pt-5 sm:px-6">
+      <header className="flex items-center gap-3 px-5 pt-5 max-[768px]:px-4 min-[769px]:px-6">
         <span
           className="grid h-9 w-9 shrink-0 place-items-center rounded-md border-2 border-ink text-white"
           style={{ backgroundColor: categoryColor ?? "var(--ink-soft)" }}
@@ -306,7 +306,7 @@ export function PosterCard({
       </header>
 
       {/* Content */}
-      <div className="px-5 pt-4 sm:px-6">
+      <div className="px-5 pt-4 max-[768px]:px-4 min-[769px]:px-6">
         <h3 className="font-display text-[1.3rem] leading-snug">
           <Link
             href={`/poster/${item.id}`}
@@ -323,7 +323,7 @@ export function PosterCard({
       {item.image_path ? (
         <Link
           href={`/poster/${item.id}`}
-          className="relative mx-5 mt-4 mb-6 block aspect-[3/2] max-h-[400px] overflow-hidden rounded-[12px] bg-wall sm:mx-6"
+          className="relative mx-5 mt-4 mb-6 block aspect-[3/2] max-h-[400px] overflow-hidden rounded-[12px] bg-wall max-[768px]:mx-4 min-[769px]:mx-6"
           aria-label={item.title}
         >
           <Image
@@ -347,7 +347,7 @@ export function PosterCard({
       ) : null}
 
       {/* Author mini-card: the signature box on a slightly darker ground. */}
-      <div className="mx-5 mt-4 flex items-center justify-between gap-3 border border-line bg-wall px-3 py-2.5 sm:mx-6">
+      <div className="mx-5 mt-4 flex items-center justify-between gap-3 border border-line bg-wall px-3 py-2.5 max-[768px]:mx-4 min-[769px]:mx-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={`/profile/${item.creator_id}`}
@@ -408,7 +408,7 @@ export function PosterCard({
       {/* Own-notice controls: edit opens the composer prefilled; delete
           arms a confirm inline so no card disappears by a stray tap. */}
       {manage ? (
-        <div className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 sm:mx-6">
+        <div className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 max-[768px]:mx-4 min-[769px]:mx-6">
           <span className="mono text-xs uppercase tracking-[0.12em] text-stone">
             Your notice
           </span>
@@ -462,7 +462,7 @@ export function PosterCard({
       ) : null}
 
       {/* Action rail: divider-free pills spread across the sheet's foot. */}
-      <div className="mx-5 flex items-center justify-between gap-2 border-t border-line py-1.5 sm:mx-6">
+      <div className="mx-5 flex items-center justify-between gap-2 border-t border-line py-1.5 max-[768px]:mx-4 max-[768px]:gap-1 min-[769px]:mx-6">
         <RailButton
           label="Like"
           icon={
@@ -550,7 +550,7 @@ export function PosterCard({
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden border-t border-line bg-wall/40"
           >
-            <div className="px-5 py-5 sm:px-6">
+            <div className="px-5 py-5 max-[768px]:px-4 min-[769px]:px-6">
               {threads === null || threadLoading ? (
                 <p className="flex items-center justify-center gap-2 py-4 text-sm text-stone">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -599,7 +599,7 @@ function RailButton({
       disabled={disabled}
       aria-pressed={ariaPressed}
       aria-label={ariaLabel}
-      className={`flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium transition-colors duration-200 hover:bg-wall ${
+      className={`flex items-center gap-[0.4rem] rounded-lg border-none bg-transparent px-[0.8rem] py-2 text-sm font-medium max-[768px]:gap-1 max-[768px]:whitespace-nowrap max-[768px]:px-2 max-[768px]:text-xs transition-colors duration-200 hover:bg-wall ${
         active ? activeClass : "text-ink-soft hover:text-ink"
       } disabled:opacity-60`}
     >

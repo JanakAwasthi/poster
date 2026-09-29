@@ -8,13 +8,11 @@ import {
   Bookmark,
   House,
   LogOut,
-  Menu,
   MessageSquare,
   Plus,
   Settings,
   ShieldCheck,
   User,
-  X,
 } from "lucide-react";
 
 import type { ProfileRow } from "@/lib/db-types";
@@ -71,12 +69,10 @@ export function AppHeader({
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const closeMenus = () => {
     setMenuOpen(false);
-    setNavOpen(false);
   };
 
   const navItems: NavLink[] = [
@@ -247,7 +243,7 @@ export function AppHeader({
             className="btn btn-signal !gap-1.5 !px-3 !text-sm"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Post</span>
+            <span>Post</span>
           </Link>
 
           {clusterItems.map((item) => {
@@ -264,9 +260,13 @@ export function AppHeader({
                     : item.label
                 }
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-display text-sm font-semibold uppercase tracking-wide transition-colors duration-200 ${
-                  item.key === "you" ? "hidden min-[1025px]:inline-flex" : ""
-                } ${
+                className={`${
+                  item.key === "notifications"
+                    ? "hidden min-[769px]:inline-flex"
+                    : item.key === "you"
+                      ? "hidden min-[1025px]:inline-flex"
+                      : "inline-flex"
+                } items-center gap-1.5 rounded-lg border px-3 py-1.5 font-display text-sm font-semibold uppercase tracking-wide transition-colors duration-200 ${
                   active
                     ? "border-amber bg-amber text-board"
                     : "border-transparent text-board-ink/75 hover:border-amber hover:bg-amber hover:text-board"
@@ -279,7 +279,7 @@ export function AppHeader({
             );
           })}
 
-          <div className="relative" ref={menuRef}>
+          <div className="relative hidden min-[769px]:block" ref={menuRef}>
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
@@ -336,53 +336,8 @@ export function AppHeader({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setNavOpen((open) => !open)}
-            className="rounded-lg p-2.5 text-board-ink/75 transition-colors hover:bg-board-ink/10 hover:text-amber min-[769px]:hidden"
-            aria-label={navOpen ? "Close menu" : "Open menu"}
-            aria-expanded={navOpen}
-          >
-            {navOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
         </div>
       </div>
-
-      {navOpen && (
-        <nav
-          aria-label="Primary mobile"
-          className="shell border-t border-board-ink/15 bg-board py-2 min-[769px]:hidden"
-        >
-          {[...navItems, ...clusterItems].map((item) => {
-            const Icon = item.icon;
-            const active = isActive(pathname, item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                onClick={closeMenus}
-                aria-label={
-                  item.badge ? `${item.label}, ${item.badge} unread` : item.label
-                }
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 font-display text-sm font-semibold uppercase tracking-wide transition-colors ${
-                  active
-                    ? "border-amber bg-amber text-board"
-                    : "border-transparent text-board-ink/75 hover:bg-board-ink/10 hover:text-board-ink"
-                }`}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {item.label}
-                <UnreadBadge count={item.badge ?? 0} />
-              </Link>
-            );
-          })}
-        </nav>
-      )}
     </header>
   );
 }
