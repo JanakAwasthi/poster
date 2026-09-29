@@ -56,27 +56,24 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e9eaec" },
-    { media: "(prefers-color-scheme: dark)", color: "#15171b" },
-  ],
+  themeColor: "#15171b",
   width: "device-width",
   initialScale: 1,
 };
 
 /**
- * Applies the stored theme before first paint so the page does not flash the
- * wrong background, and marks `html.js` so scroll-reveal start states only
- * exist when a script can reveal them again. Kept inline and tiny — head.
+ * Marks `html.js` before first paint so scroll-reveal start states only exist
+ * when a script can reveal them again. The dark theme itself is static on the
+ * html element — the board is always at night. Kept inline and tiny — head.
  */
-const themeInit = `(function(){var s=document.documentElement;s.classList.add("js");try{var t=localStorage.getItem("poster-theme");var d=t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)s.classList.add("dark");}catch(e){}})();`;
+const themeInit = `(function(){document.documentElement.classList.add("js");})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${cond.variable} ${mukta.variable} h-full`}
+      className={`${cond.variable} ${mukta.variable} h-full dark`}
       suppressHydrationWarning
     >
       <head>
