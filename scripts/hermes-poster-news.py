@@ -38,12 +38,56 @@ ENV_FILE = os.environ.get("HERMES_ENV_FILE", "/etc/hermes.env")
 
 DEV_DIGITS = str.maketrans("0123456789", "०१२३४५६७८९")
 WEEKDAYS_NE = (
-    "सोमबार", "मंगलवार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार", "आइतबार",
+    "सोमबार", "मंगलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार", "आइतबार",
 )
 MONTHS_NE = (
     "जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन", "जुलाई",
     "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर",
 )
+BS_MONTHS_NE = (
+    "बैशाख", "जेठ", "असार", "श्रावण", "भदौ", "असोज",
+    "कार्तिक", "मंसिर", "पुष", "माघ", "फागुन", "चैत",
+)
+BS_MONTH_DAYS = {
+    2082: (31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30),
+    2083: (31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30),
+    2084: (31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30),
+    2085: (31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30),
+    2086: (30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30),
+}
+BS_EPOCH = datetime.date(2026, 4, 14)
+BS_EPOCH_YEAR = 2083
+
+
+def ad_to_bs(day):
+    delta = (day - BS_EPOCH).days
+    year = BS_EPOCH_YEAR
+    if delta < 0:
+        year -= 1
+        if year not in BS_MONTH_DAYS:
+            return None
+        delta += sum(BS_MONTH_DAYS[year])
+    while year in BS_MONTH_DAYS and delta >= sum(BS_MONTH_DAYS[year]):
+        delta -= sum(BS_MONTH_DAYS[year])
+        year += 1
+    if year not in BS_MONTH_DAYS or delta < 0:
+        return None
+    for month, length in enumerate(BS_MONTH_DAYS[year], start=1):
+        if delta < length:
+            return (year, month, delta + 1)
+        delta -= length
+    return None
+
+
+def bs_date_ne(day):
+    bs = ad_to_bs(day)
+    if not bs:
+        return None
+    year, month, date = bs
+    return (
+        f"{str(date).translate(DEV_DIGITS)} {BS_MONTHS_NE[month - 1]} "
+        f"{str(year).translate(DEV_DIGITS)}"
+    )
 
 
 def load_env_file(path):
@@ -90,7 +134,12 @@ def generate_items():
 
     today = datetime.date.today()
     today_en = today.strftime("%A, %d %B %Y")
-    today_ne = nepali_date(today)
+    bs_ne = bs_date_ne(today)
+    date_context = (
+        f"आज बि.सं. {bs_ne} ({nepali_date(today)})"
+        if bs_ne
+        else f"आज {nepali_date(today)}"
+    )
     system = (
         "तिमी Hermes Wire हौ, नेपालको विश्वसनीय स्थानीय समाचार डेस्क। तिमी "
         "सामुदायिक नोटिस-बोर्ड एपका लागि बिहानको समाचार डाइजेस्ट लेख्छौ। "
@@ -98,12 +147,16 @@ def generate_items():
         "सामान्य राख्नुहोस्। उत्तर सधैं नेपाली भाषामा देवनागरी लिपिमा हुनुपर्छ।"
     )
     user = (
-        f"Today is {today_en} (आज {today_ne}). Return ONLY valid JSON, no "
+        f"Today is {today_en} ({date_context}). Return ONLY valid JSON, no "
         "markdown, no code fences, in exactly this shape:\n"
         '{"items": [{"headline": "...", "detail": "..."}]}\n'
-        f"Give exactly {TARGET_ITEMS} local-news items relevant to Nepal: "
-        "ward/municipal updates, transport, weather alerts, public service "
-        "notices, education, health, community events, sports, technology. "
+        f"Give exactly {TARGET_ITEMS} items: mostly local-news relevant to "
+        "Nepal (ward/municipal updates, transport, weather alerts, public "
+        "service notices, education, health, community events, sports, "
+        "technology) and include 1-2 currently trending or widely discussed "
+        "topics that Nepalis should know (viral events, major national/intl "
+        "news with Nepal angle, cricket/football results, festivals, "
+        "entertainment or viral social trends). "
         "ALL headline and detail values MUST be written in Nepali (Devanagari "
         "script) — never English. headline: 40-100 Devanagari characters, "
         "specific and factual, no clickbait, no ALL CAPS. detail: 50-90 Nepali "
@@ -124,14 +177,14 @@ def generate_items():
         payload["reasoning_effort"] = REASONING_EFFORT
 
     last_error = None
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             status, body = http_json(
                 NVIDIA_BASE.rstrip("/") + "/chat/completions",
                 payload,
                 {"Authorization": "Bearer " + nvidia_key},
             )
-        except (urllib.error.HTTPError, urllib.error.URLError) as err:
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as err:
             last_error = str(err)
             time.sleep(3)
             continue
@@ -224,7 +277,12 @@ def main():
     load_env_file(ENV_FILE)
     items = generate_items()
     today = datetime.date.today()
-    title = f"आजको समाचार: {WEEKDAYS_NE[today.weekday()]}, {nepali_date(today)}"
+    weekday = WEEKDAYS_NE[today.weekday()]
+    bs_ne = bs_date_ne(today)
+    if bs_ne:
+        title = f"आजको समाचार: {bs_ne} ({weekday}, {nepali_date(today)})"
+    else:
+        title = f"आजको समाचार: {weekday}, {nepali_date(today)}"
     description = build_description(items)
     print(f"--- {title} ({len(items)} items, {len(description)} chars) ---")
     print(description)
