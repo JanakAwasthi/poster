@@ -317,6 +317,7 @@ export function PosterCard({
         </h3>
         <ExpandableText
           text={item.description}
+          href={`/poster/${item.id}`}
           className="mt-2.5 text-[0.95rem] leading-relaxed text-ink-soft"
         />
       </div>

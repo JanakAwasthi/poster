@@ -169,6 +169,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
 
         <ExpandableText
           text={item.description}
+          href={`/poster/${item.id}`}
           className="mt-2 text-sm leading-relaxed text-stone"
         />
 
