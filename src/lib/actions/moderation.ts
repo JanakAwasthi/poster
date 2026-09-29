@@ -432,6 +432,146 @@ export async function deleteMemberAccount(
   return { ok: true };
 }
 
+export type VerificationDecision = "approved" | "rejected";
+
+/**
+ * Approve or reject a pending verification request. Approval also flips
+ * profiles.is_verified through the admin client — `trg_profiles_protect`
+ * allows the service role, so staff sessions don't need profiles UPDATE RLS.
+ * No in-app notification: the notification_type enum has no verification
+ * value, so the member hears back by email.
+ */
+export async function reviewVerificationRequest(
+  requestId: string,
+  decision: VerificationDecision,
+  note?: string,
+): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff) return fail("forbidden");
+  if (!isUuid(requestId)) return fail("bad_id");
+  if (decision !== "approved" && decision !== "rejected") return fail("bad_id");
+
+  const parsed = noteSchema.safeParse(note ?? "");
+  if (!parsed.success) return fail("note_too_long");
+  const reviewNote = parsed.data === "" ? null : parsed.data;
+
+  const { data: request } = await staff.session.supabase
+    .from("verification_requests")
+    .select("id, user_id, status")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (!request) return fail("not_found");
+  if (request.status !== "pending") return fail("already_handled");
+
+  const { error } = await staff.session.supabase
+    .from("verification_requests")
+    .update({
+      status: decision,
+      review_note: reviewNote,
+      reviewed_by: staff.moderatorId,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("id", requestId)
+    .eq("status", "pending");
+
+  if (error) {
+    if (error.code === "42501") return fail("forbidden");
+    return fail("error");
+  }
+
+  if (decision === "approved") {
+    const { error: badgeError } = await createAdminClient()
+      .from("profiles")
+      .update({ is_verified: true })
+      .eq("id", request.user_id);
+    if (badgeError) {
+      console.error("verification badge flip failed:", badgeError.message);
+    }
+  }
+
+  await writeAudit(staff.moderatorId, {
+    action: decision === "approved" ? "approved_verification" : "rejected_verification",
+    target_type: "verification",
+    target_id: requestId,
+    reason: reviewNote,
+    metadata: { user_id: request.user_id },
+  });
+
+  const memberEmail = await emailForUser(request.user_id);
+  if (memberEmail) {
+    const approved = decision === "approved";
+    await sendEmail({
+      to: memberEmail,
+      subject: approved
+        ? "You're verified on Poster"
+        : "An update on your verification request",
+      text:
+        approved
+          ? `Your account now carries the verified contributor badge.\n\n` +
+            `Poster · notices for Nepal`
+          : `Your verification request was not approved this time.` +
+            (reviewNote ? ` Staff note: ${reviewNote}` : "") +
+            `\n\nPoster · notices for Nepal`,
+      html: brandHtml({
+        heading: approved ? "Verification approved" : "Verification not approved",
+        body: approved
+          ? "Your account now carries the verified contributor badge."
+          : "Your verification request was not approved this time." +
+            (reviewNote ? ` Staff note: ${reviewNote}` : ""),
+        cta: { href: "/settings", label: "Open settings" },
+      }),
+    });
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Manual badge correction from member search — approve/reject flow is the
+ * main path, this lets staff grant or revoke outside it (each flip is
+ * audited). Service role bypasses the profiles protect trigger's row policy.
+ */
+export async function setMemberVerification(
+  userId: string,
+  verified: boolean,
+  reason?: string,
+): Promise<ActionResult> {
+  const staff = await requireStaff();
+  if (!staff) return fail("forbidden");
+  if (!isUuid(userId)) return fail("bad_id");
+
+  const parsed = noteSchema.safeParse(reason ?? "");
+  if (!parsed.success) return fail("note_too_long");
+  const reasonNote = parsed.data === "" ? null : parsed.data;
+
+  const admin = createAdminClient();
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("id, username, is_verified")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile) return fail("not_found");
+  if (profile.is_verified === verified) return fail("already_handled");
+
+  const { error } = await admin
+    .from("profiles")
+    .update({ is_verified: verified })
+    .eq("id", userId);
+  if (error) return fail("error");
+
+  await writeAudit(staff.moderatorId, {
+    action: verified ? "granted_verification" : "revoked_verification",
+    target_type: "user",
+    target_id: userId,
+    reason: reasonNote,
+    metadata: { username: profile.username },
+  });
+
+  return { ok: true };
+}
+
 export type MemberSearchRow = {
   id: string;
   username: string | null;

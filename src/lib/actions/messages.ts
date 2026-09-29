@@ -11,6 +11,7 @@ import {
   type MessageRowView,
   type MessageView,
 } from "@/lib/messages";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
 const messageBody = z
@@ -141,6 +142,30 @@ export async function deleteMessage(
 
   const message = { ...(data as MessageRowView), reactions: [] };
   return { ok: true, message };
+}
+
+export async function deleteConversation(
+  conversationId: string,
+): Promise<ActionResult> {
+  const session = await requireAuth();
+  if (!isUuid(conversationId)) return fail("bad_id");
+
+  const { data: conversation } = await session.supabase
+    .from("conversations")
+    .select("id")
+    .eq("id", conversationId)
+    .or(`user_a.eq.${session.userId},user_b.eq.${session.userId}`)
+    .maybeSingle();
+
+  if (!conversation) return fail("not_found");
+
+  const { error } = await createAdminClient()
+    .from("conversations")
+    .delete()
+    .eq("id", conversationId);
+
+  if (error) return fail("error");
+  return { ok: true };
 }
 
 /**

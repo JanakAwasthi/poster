@@ -4,14 +4,16 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Eye, EyeOff, FileText, Gavel, Loader2, MessageSquare, Newspaper, RotateCcw, Search, ShieldAlert, Trash2, UserX, X } from "lucide-react";
+import { BadgeCheck, Check, Eye, EyeOff, FileText, Gavel, Loader2, MessageSquare, Newspaper, RotateCcw, Search, ShieldAlert, Trash2, UserX, X } from "lucide-react";
 
 import {
   deleteMemberAccount,
   resolveReport,
   reviewApplication,
+  reviewVerificationRequest,
   searchMembers,
   setCommentModeration,
+  setMemberVerification,
   setPosterModeration,
   type MemberSearchRow,
 } from "@/lib/actions/moderation";
@@ -46,6 +48,14 @@ export type ApplicationView = {
   publicInfo: string | null;
   createdAt: string;
   username: string | null;
+};
+
+export type VerificationView = {
+  id: string;
+  note: string;
+  createdAt: string;
+  username: string | null;
+  fullName: string | null;
 };
 
 export type AuditView = {
@@ -98,6 +108,7 @@ function reportError(error: string): string {
 type Props = {
   reports: ReportView[];
   applications: ApplicationView[];
+  verifications: VerificationView[];
   actions: AuditView[];
   posts: PostView[];
   comments: CommentRowView[];
@@ -107,6 +118,7 @@ type Props = {
 export function ModerationConsole({
   reports,
   applications,
+  verifications,
   actions,
   posts,
   comments,
@@ -125,6 +137,24 @@ export function ModerationConsole({
           <div className="grid gap-4 lg:grid-cols-2">
             {applications.map((application) => (
               <ApplicationCard key={application.id} application={application} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <BadgeCheck className="size-4 text-crimson" aria-hidden />
+          <h2 className="eyebrow !mb-0">Verification requests · {verifications.length}</h2>
+        </div>
+        {verifications.length === 0 ? (
+          <p className="notice py-6 text-center text-sm text-stone">
+            No verification requests waiting.
+          </p>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {verifications.map((verification) => (
+              <VerificationCard key={verification.id} verification={verification} />
             ))}
           </div>
         )}
@@ -497,6 +527,92 @@ function ApplicationCard({ application }: { application: ApplicationView }) {
   );
 }
 
+function VerificationCard({ verification }: { verification: VerificationView }) {
+  const router = useRouter();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState<null | "approved" | "rejected">(null);
+
+  async function decide(decision: "approved" | "rejected") {
+    if (busy) return;
+    setBusy(decision);
+    const result = await reviewVerificationRequest(
+      verification.id,
+      decision,
+      note.trim() || undefined,
+    );
+    if (result.ok) {
+      toast.success(
+        decision === "approved"
+          ? `${verification.fullName || verification.username || "Member"} is verified`
+          : "Verification request rejected",
+      );
+      router.refresh();
+    } else {
+      toast.error(reportError(result.error));
+    }
+    setBusy(null);
+  }
+
+  return (
+    <article className="notice space-y-4">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-base font-semibold text-ink">
+            {verification.fullName || "Member"}
+          </p>
+          <p className="text-xs text-stone">
+            {verification.username ? `@${verification.username}` : "Unknown member"}
+          </p>
+        </div>
+        <span className="text-xs text-stone">{relativeTime(verification.createdAt)}</span>
+      </header>
+
+      <p className="rounded-md border border-line bg-wall/40 p-3 text-sm text-stone">
+        {verification.note}
+      </p>
+
+      <div className="space-y-3 border-t border-line pt-4">
+        <input
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={500}
+          placeholder="Internal note (optional)"
+          aria-label="Review note"
+          className={INPUT_CLASS}
+        />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => void decide("approved")}
+            disabled={busy !== null}
+            className="btn btn-primary flex-1"
+          >
+            {busy === "approved" ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <BadgeCheck className="size-4" aria-hidden />
+            )}
+            Approve
+          </button>
+          <button
+            type="button"
+            onClick={() => void decide("rejected")}
+            disabled={busy !== null}
+            className="btn btn-ghost flex-1 text-crimson"
+          >
+            {busy === "rejected" ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <X className="size-4" aria-hidden />
+            )}
+            Reject
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function ReportCard({
   report,
   canManageUsers,
@@ -779,6 +895,7 @@ function MemberSearch({ canManageUsers }: { canManageUsers: boolean }) {
   const [results, setResults] = useState<MemberSearchRow[]>([]);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   async function runSearch(event: FormEvent) {
     event.preventDefault();
@@ -812,6 +929,23 @@ function MemberSearch({ canManageUsers }: { canManageUsers: boolean }) {
       setConfirmId(null);
     }
     setDeletingId(null);
+  }
+
+  async function toggleVerified(member: MemberSearchRow) {
+    if (togglingId) return;
+    setTogglingId(member.id);
+    const next = !member.isVerified;
+    const result = await setMemberVerification(member.id, next);
+    if (result.ok) {
+      setResults((rows) =>
+        rows.map((row) => (row.id === member.id ? { ...row, isVerified: next } : row)),
+      );
+      toast.success(next ? "Badge granted" : "Badge revoked");
+      router.refresh();
+    } else {
+      toast.error(reportError(result.error));
+    }
+    setTogglingId(null);
   }
 
   return (
@@ -866,6 +1000,19 @@ function MemberSearch({ canManageUsers }: { canManageUsers: boolean }) {
                 <span className="ml-auto text-xs text-stone">
                   {relativeTime(member.createdAt)}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => void toggleVerified(member)}
+                  disabled={togglingId !== null}
+                  className="btn btn-ghost !px-2 !py-1 text-xs"
+                >
+                  {togglingId === member.id ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                  ) : (
+                    <BadgeCheck className="size-3.5" aria-hidden />
+                  )}
+                  {member.isVerified ? "Revoke" : "Verify"}
+                </button>
                 {canManageUsers ? (
                   <button
                     type="button"

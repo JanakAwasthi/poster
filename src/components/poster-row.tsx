@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import { setLike, setSave } from "@/lib/actions/interactions";
 import type { FeedItem } from "@/lib/feed";
 import {
-  clampText,
   compactCount,
   placeLabel,
   relativeTime,
@@ -24,6 +23,7 @@ import {
 import { imageUrl } from "@/lib/image";
 
 import { CategoryIcon } from "./category-icon";
+import { ExpandableText } from "./expandable-text";
 import { FollowButton } from "./follow-button";
 
 type Props = {
@@ -167,9 +167,10 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
           </Link>
         </h3>
 
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-stone">
-          {clampText(item.description, 200)}
-        </p>
+        <ExpandableText
+          text={item.description}
+          className="mt-2 text-sm leading-relaxed text-stone"
+        />
 
         {/* The photo shown tidy, exactly as the detail page shows it:
             natural aspect, uncropped, capped and centred at 600px —

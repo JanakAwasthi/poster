@@ -1151,6 +1151,43 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ]>;
+      verification_requests: Table<
+        {
+          id: string;
+          user_id: string;
+          note: string;
+          status: Enums["application_status"];
+          review_note: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          user_id: string;
+          note: string;
+          status?: Enums["application_status"];
+          review_note?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        },
+        [
+          {
+            foreignKeyName: "verification_requests_user_id_fkey";
+            columns: ["user_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "verification_requests_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ]>;
     };
     Views: { [_ in never]: never };
     Functions: {

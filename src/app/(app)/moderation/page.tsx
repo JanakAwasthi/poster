@@ -12,6 +12,7 @@ import {
   type PostView,
   type ReportTargetView,
   type ReportView,
+  type VerificationView,
 } from "@/components/moderation-console";
 
 const REPORT_QUEUE = 30;
@@ -30,37 +31,45 @@ export default async function ModerationPage() {
 
   // Queues run through the member's own session: RLS (is_staff) proves the
   // right on every row, so a regression in this page can't leak to non-staff.
-  const [reportsRes, applicationsRes, actionsRes, postsRes] = await Promise.all([
-    supabase
-      .from("reports")
-      .select(
-        "id, reporter_id, target_type, target_id, reason, details, weight, status, created_at",
-      )
-      .in("status", ["open", "reviewing"])
-      .order("created_at", { ascending: true })
-      .limit(REPORT_QUEUE),
-    supabase
-      .from("poster_applications")
-      .select(
-        "id, user_id, full_name, phone, city, municipality, organization, occupation, reason, public_info, created_at",
-      )
-      .eq("status", "pending")
-      .order("created_at", { ascending: true })
-      .limit(APPLICATION_QUEUE),
-    supabase
-      .from("moderation_actions")
-      .select("id, moderator_id, action, target_type, target_id, reason, created_at")
-      .order("created_at", { ascending: false })
-      .limit(AUDIT_LIMIT),
-    supabase
-      .from("posters")
-      .select("id, title, status, creator_id, created_at")
-      .order("created_at", { ascending: false })
-      .limit(POSTS_LIMIT),
-  ]);
+  const [reportsRes, applicationsRes, verificationsRes, actionsRes, postsRes] =
+    await Promise.all([
+      supabase
+        .from("reports")
+        .select(
+          "id, reporter_id, target_type, target_id, reason, details, weight, status, created_at",
+        )
+        .in("status", ["open", "reviewing"])
+        .order("created_at", { ascending: true })
+        .limit(REPORT_QUEUE),
+      supabase
+        .from("poster_applications")
+        .select(
+          "id, user_id, full_name, phone, city, municipality, organization, occupation, reason, public_info, created_at",
+        )
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .limit(APPLICATION_QUEUE),
+      supabase
+        .from("verification_requests")
+        .select("id, user_id, note, created_at")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .limit(APPLICATION_QUEUE),
+      supabase
+        .from("moderation_actions")
+        .select("id, moderator_id, action, target_type, target_id, reason, created_at")
+        .order("created_at", { ascending: false })
+        .limit(AUDIT_LIMIT),
+      supabase
+        .from("posters")
+        .select("id, title, status, creator_id, created_at")
+        .order("created_at", { ascending: false })
+        .limit(POSTS_LIMIT),
+    ]);
 
   const reports = reportsRes.data ?? [];
   const applications = applicationsRes.data ?? [];
+  const verifications = verificationsRes.data ?? [];
   const actions = actionsRes.data ?? [];
   const recentPosts = postsRes.data ?? [];
 
@@ -70,6 +79,7 @@ export default async function ModerationPage() {
     if (report.target_type === "user") profileIds.add(report.target_id);
   }
   for (const application of applications) profileIds.add(application.user_id);
+  for (const verification of verifications) profileIds.add(verification.user_id);
   for (const action of actions) profileIds.add(action.moderator_id);
   for (const post of recentPosts) profileIds.add(post.creator_id);
 
@@ -181,6 +191,14 @@ export default async function ModerationPage() {
     username: profiles.get(application.user_id)?.username ?? null,
   }));
 
+  const verificationViews: VerificationView[] = verifications.map((request) => ({
+    id: request.id,
+    note: request.note,
+    createdAt: request.created_at,
+    username: profiles.get(request.user_id)?.username ?? null,
+    fullName: profiles.get(request.user_id)?.fullName ?? null,
+  }));
+
   const actionViews: AuditView[] = actions.map((action) => ({
     id: action.id,
     action: action.action,
@@ -256,6 +274,7 @@ export default async function ModerationPage() {
       <ModerationConsole
         reports={reportViews}
         applications={applicationViews}
+        verifications={verificationViews}
         actions={actionViews}
         posts={postViews}
         comments={commentViews}

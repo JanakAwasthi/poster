@@ -28,7 +28,6 @@ import { deletePoster } from "@/lib/actions/posters";
 import type { CommentThread } from "@/lib/comments";
 import type { FeedItem } from "@/lib/feed";
 import {
-  clampText,
   compactCount,
   formatDateTime,
   placeLabel,
@@ -38,6 +37,7 @@ import { imageUrl } from "@/lib/image";
 
 import { CategoryIcon } from "./category-icon";
 import { CommentsSection } from "./comments-section";
+import { ExpandableText } from "./expandable-text";
 import { FollowButton } from "./follow-button";
 
 type Props = {
@@ -315,9 +315,10 @@ export function PosterCard({
             {item.title}
           </Link>
         </h3>
-        <p className="mt-2.5 text-[0.95rem] leading-relaxed text-ink-soft">
-          {clampText(item.description, 320)}
-        </p>
+        <ExpandableText
+          text={item.description}
+          className="mt-2.5 text-[0.95rem] leading-relaxed text-ink-soft"
+        />
       </div>
 
       {item.image_path ? (

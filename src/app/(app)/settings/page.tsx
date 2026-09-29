@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { requireAuth } from "@/lib/auth";
 import { SettingsForm } from "@/components/settings-form";
+import { VerificationCard } from "@/components/verification-card";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -16,14 +17,22 @@ export const metadata: Metadata = {
 export default async function SettingsPage() {
   const session = await requireAuth();
 
-  const [{ data: prefs }, { data: authUser }] = await Promise.all([
-    session.supabase
-      .from("user_preferences")
-      .select("show_phone, allow_messages_from")
-      .eq("user_id", session.userId)
-      .maybeSingle(),
-    session.supabase.auth.getUser(),
-  ]);
+  const [{ data: prefs }, { data: authUser }, { data: verification }] =
+    await Promise.all([
+      session.supabase
+        .from("user_preferences")
+        .select("show_phone, allow_messages_from")
+        .eq("user_id", session.userId)
+        .maybeSingle(),
+      session.supabase.auth.getUser(),
+      session.supabase
+        .from("verification_requests")
+        .select("id, status, note, review_note, created_at")
+        .eq("user_id", session.userId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
 
   const profile = session.profile;
 
@@ -49,6 +58,21 @@ export default async function SettingsPage() {
           showPhone: prefs?.show_phone ?? true,
           allowMessagesFrom: prefs?.allow_messages_from ?? "everyone",
         }}
+      />
+
+      <VerificationCard
+        isVerified={profile?.is_verified ?? false}
+        request={
+          verification
+            ? {
+                id: verification.id,
+                status: verification.status,
+                note: verification.note,
+                reviewNote: verification.review_note,
+                createdAt: verification.created_at,
+              }
+            : null
+        }
       />
     </main>
   );

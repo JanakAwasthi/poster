@@ -1,7 +1,7 @@
-import Link from "next/link";
-import { ArrowRight, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 
 import { requireAuth } from "@/lib/auth";
+import { ConversationList, type ConversationListItem } from "@/components/conversation-list";
 import { messageExcerpt, type MessageView } from "@/lib/messages";
 import { relativeTime } from "@/lib/format";
 
@@ -102,73 +102,31 @@ export default async function MessagesPage() {
     if (!latest.has(row.conversation_id)) latest.set(row.conversation_id, row);
   }
 
+  const rows: ConversationListItem[] = conversations.map((row) => {
+    const other = profiles.get(row.user_a === userId ? row.user_b : row.user_a);
+    const preview = latest.get(row.id);
+    const name = other?.full_name || other?.username || "Unknown member";
+    const subjectTitle = row.subject_poster_id
+      ? subjects.get(row.subject_poster_id) ?? null
+      : null;
+
+    return {
+      id: row.id,
+      name,
+      username: other?.username ?? null,
+      initial: name.charAt(0).toUpperCase(),
+      isVerified: other?.is_verified ?? false,
+      subjectTitle,
+      preview: preview ? messageExcerpt(preview) : "No messages yet",
+      time: relativeTime(row.last_message_at ?? preview?.created_at ?? row.created_at),
+      unread: unread.get(row.id) ?? 0,
+    };
+  });
+
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
       <MessagesHeader />
-      {/* The same sheet as Notifications: flush rows in a hairline frame. */}
-      <ul className="notice divide-y divide-line overflow-hidden !p-0">
-        {conversations.map((row, index) => {
-          const other = profiles.get(row.user_a === userId ? row.user_b : row.user_a);
-          const preview = latest.get(row.id);
-          const count = unread.get(row.id) ?? 0;
-          const subjectTitle = row.subject_poster_id
-            ? subjects.get(row.subject_poster_id)
-            : undefined;
-
-          return (
-            <li
-              key={row.id}
-              className="rise-in"
-              style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
-            >
-              <Link
-                href={`/messages/${row.id}`}
-                className={`group flex items-start gap-3 px-4 py-4 transition-colors hover:bg-wall/70 ${
-                  count > 0 ? "bg-marigold/10" : ""
-                }`}
-              >
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border border-line-strong bg-wall text-sm font-semibold text-stone">
-                  {(other?.full_name || other?.username || "?").charAt(0).toUpperCase()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-ink">
-                      {other?.full_name || other?.username || "Unknown member"}
-                    </span>
-                    {other?.is_verified ? (
-                      <span className="stamp !py-0 !text-[9px]" aria-label="Verified contributor">
-                        VERIFIED
-                      </span>
-                    ) : null}
-                    <span className="mono ml-auto shrink-0 text-xs text-stone">
-                      {relativeTime(row.last_message_at ?? preview?.created_at ?? row.created_at)}
-                    </span>
-                  </span>
-                  {subjectTitle ? (
-                    <span className="mt-0.5 block truncate text-xs text-crimson">
-                      Re: {subjectTitle}
-                    </span>
-                  ) : null}
-                  <span className="mt-1 flex items-center gap-2">
-                    <span className="line-clamp-1 min-w-0 flex-1 text-sm text-stone">
-                      {preview ? messageExcerpt(preview) : "No messages yet"}
-                    </span>
-                    {count > 0 ? (
-                      <span className="mono flex h-5 min-w-5 shrink-0 items-center justify-center bg-crimson px-1 text-[10px] font-bold text-white">
-                        {count > 9 ? "9+" : count}
-                      </span>
-                    ) : null}
-                  </span>
-                </span>
-                <ArrowRight
-                  className="mt-3 size-4 shrink-0 text-stone opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100"
-                  aria-hidden
-                />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <ConversationList rows={rows} />
     </main>
   );
 }
