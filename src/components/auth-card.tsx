@@ -7,30 +7,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useForm, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { getBrowserClient } from "@/lib/supabase/client";
-import { isDisposableEmail } from "@/lib/disposable-domains";
-
-const signInSchema = z.object({
-  email: z.email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-});
-
-const signUpSchema = z.object({
-  email: z
-    .email("Enter a valid email address.")
-    .refine(
-      (value) => !isDisposableEmail(value),
-      "Temporary email addresses aren't accepted — please use a permanent one.",
-    ),
-  password: z.string().min(8, "At least 8 characters."),
-  fullName: z.string().min(2, "Tell us what to call you."),
-});
-
-const forgotSchema = z.object({
-  email: z.email("Enter a valid email address."),
-});
+import {
+  forgotSchema,
+  signInSchema,
+  signUpSchema,
+} from "@/lib/validation/auth";
 
 type Mode = "login" | "signup" | "forgot";
 

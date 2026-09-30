@@ -1,32 +1,13 @@
 "use server";
 
-import { z } from "zod";
-
 import { fail, requireAuth, type ActionResult } from "@/lib/auth";
 import type { Database } from "@/lib/supabase/database.types";
+import { settingsSchema, type SettingsInput } from "@/lib/validation/profiles";
 
 type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
 type PrefsInsert = Database["public"]["Tables"]["user_preferences"]["Insert"];
 
-const settingsSchema = z.object({
-  fullName: z.string().trim().max(80, "That name is too long.").optional(),
-  bio: z
-    .string()
-    .trim()
-    .max(500, "Keep your bio under 500 characters.")
-    .optional(),
-  city: z.string().trim().max(60, "That city name is too long.").optional(),
-  municipality: z
-    .string()
-    .trim()
-    .max(60, "That municipality name is too long.")
-    .optional(),
-  area: z.string().trim().max(60, "That area name is too long.").optional(),
-  showPhone: z.boolean(),
-  allowMessagesFrom: z.enum(["everyone", "following", "nobody"]),
-});
-
-export type SettingsInput = z.input<typeof settingsSchema>;
+export type { SettingsInput };
 
 /**
  * Profile fields + privacy controls in one round-trip. Text fields treat

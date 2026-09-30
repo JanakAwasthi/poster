@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Ad,
   BadgePercent,
   BookOpen,
   Briefcase,
@@ -32,6 +33,7 @@ import {
  * string, so every icon goes through this map. Unknown names fall back to Tag.
  */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  ad: Ad,
   briefcase: Briefcase,
   home: Home,
   building: Building,

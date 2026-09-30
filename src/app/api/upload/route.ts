@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getRouteUser } from "@/lib/supabase/request";
 
 type BucketRule = {
   maxBytes: number;
@@ -83,15 +83,13 @@ function reject(status: number, error: string): NextResponse {
 }
 
 /**
- * Private-bucket upload endpoint (ARCHITECTURE.md section 7): authenticate,
- * re-validate MIME + magic bytes + size, then write under a random filename
- * namespaced by the caller's id. Compression happens client-side first.
+ * Private-bucket upload endpoint (ARCHITECTURE.md section 7): authenticate
+ * (session cookie or Bearer token — see getRouteUser), re-validate MIME +
+ * magic bytes + size, then write under a random filename namespaced by the
+ * caller's id. Compression happens client-side first.
  */
 export async function POST(request: Request): Promise<NextResponse> {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRouteUser(request);
   if (!user) return reject(401, "unauthorized");
 
   let form: FormData;

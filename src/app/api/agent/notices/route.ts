@@ -21,7 +21,7 @@ const agentNoticeSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(3, "Give your notice a title of at least 3 characters.")
+    .min(5, "Give your notice a title of at least 5 characters.")
     .max(120, "Titles are capped at 120 characters."),
   description: z
     .string()

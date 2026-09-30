@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { getRouteRole, getRouteUser } from "@/lib/supabase/request";
 
 const BUCKETS = new Set(["posters", "avatars", "evidence"]);
 const SAFE_PATH = /^[A-Za-z0-9][A-Za-z0-9._\-/]{0,511}$/;
@@ -16,9 +16,10 @@ function deny(status: number): NextResponse {
  *   - avatars: referenced from public profiles and feeds — readable by anyone.
  *   - posters: an active poster's image is readable when the poster itself is
  *     (public, or unlisted = link access, and the path is unguessable).
- * Otherwise only the creator or staff. Note next/image fetches this route
+ *     Otherwise only the creator or staff. Note next/image fetches this route
  *     without the viewer's cookies, so visibility is decided from the row, not
- *     from RLS alone; identity checks use the cookie client when needed.
+ *     from RLS alone; identity checks accept the session cookie or the Android
+ *     app's Bearer token (see getRouteUser).
  *   - evidence: staff only.
  *
  * Successful checks stream the object's bytes. This used to redirect (307) to
@@ -57,35 +58,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       poster.status === "active" &&
       (poster.visibility === "public" || poster.visibility === "unlisted");
     if (!openToReaders) {
-      const supabase = await createServerSupabase();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getRouteUser(request);
       const isOwner = user?.id === poster.creator_id;
       if (!isOwner) {
         if (!user) return deny(403);
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (profile?.role !== "moderator" && profile?.role !== "admin") {
+        const role = await getRouteRole(user.id);
+        if (role !== "moderator" && role !== "admin") {
           return deny(403);
         }
       }
     }
   } else if (bucket === "evidence") {
-    const supabase = await createServerSupabase();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRouteUser(request);
     if (!user) return deny(401);
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (profile?.role !== "moderator" && profile?.role !== "admin") {
+    const role = await getRouteRole(user.id);
+    if (role !== "moderator" && role !== "admin") {
       return deny(403);
     }
   }

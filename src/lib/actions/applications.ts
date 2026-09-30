@@ -1,38 +1,13 @@
 "use server";
 
-import { z } from "zod";
-
 import { fail, requireAuth, type ActionResult } from "@/lib/auth";
 import { brandHtml, emailForUser, sendEmail } from "@/lib/email";
+import {
+  applicationSchema,
+  type ApplicationInput,
+} from "@/lib/validation/applications";
 
-const applicationSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, "Tell us your name.")
-    .max(80, "Names are capped at 80 characters."),
-  phone: z
-    .string()
-    .trim()
-    .min(7, "Enter a valid phone number.")
-    .max(30, "That phone number is too long."),
-  city: z.string().trim().min(1, "Which city are you posting from?").max(60),
-  municipality: z
-    .string()
-    .trim()
-    .min(1, "Which municipality are you in?")
-    .max(60),
-  organization: z.string().trim().max(100).optional(),
-  occupation: z.string().trim().max(100).optional(),
-  reason: z
-    .string()
-    .trim()
-    .min(10, "Tell us a little more — at least 10 characters.")
-    .max(1000, "Keep it under 1000 characters."),
-  publicInfo: z.string().trim().max(500).optional(),
-});
-
-export type ApplicationInput = z.input<typeof applicationSchema>;
+export type { ApplicationInput };
 
 /**
  * Apply for contributor status (Poster Mode). One pending application at a

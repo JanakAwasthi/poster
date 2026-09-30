@@ -1188,6 +1188,31 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ]>;
+      push_tokens: Table<
+        {
+          id: string;
+          user_id: string;
+          token: string;
+          platform: string;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          user_id: string;
+          token: string;
+          platform?: string;
+          created_at?: string;
+          updated_at?: string;
+        },
+        [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ]>;
     };
     Views: { [_ in never]: never };
     Functions: {

@@ -1,14 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
 
 import { fail, requireAuth, type ActionResult } from "@/lib/auth";
 import { brandHtml, emailForUser, sendEmail } from "@/lib/email";
 import type { Database } from "@/lib/supabase/database.types";
+import { onboardingSchema, type OnboardingInput } from "@/lib/validation/profiles";
 
 type ProfileUpdate = Database["public"]["Tables"]["profiles"]["Update"];
 type PrefsInsert = Database["public"]["Tables"]["user_preferences"]["Insert"];
+
+export type { OnboardingInput };
 
 /**
  * Onboarding Server Function: save the basics that power the For You feed
@@ -16,18 +18,6 @@ type PrefsInsert = Database["public"]["Tables"]["user_preferences"]["Insert"];
  * optional — the whole point is to get people to the wall fast — but the
  * page always offers the form before the skip link.
  */
-
-const onboardingSchema = z.object({
-  fullName: z.string().trim().max(80, "That name is too long.").optional(),
-  city: z.string().trim().max(60, "That city name is too long.").optional(),
-  area: z.string().trim().max(60, "That area name is too long.").optional(),
-  interests: z
-    .array(z.uuid("Interest ids must be category ids."))
-    .max(12, "Pick at most 12 interests.")
-    .optional(),
-});
-
-export type OnboardingInput = z.input<typeof onboardingSchema>;
 
 export async function completeOnboarding(
   input: OnboardingInput,

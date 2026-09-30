@@ -1,14 +1,11 @@
 "use server";
 
-import { z } from "zod";
-
 import { fail, getViewer, type ActionResult } from "@/lib/auth";
 import {
-  REPORT_DETAILS_MAX,
-  REPORT_REASONS,
   type ReportReason,
   type ReportTargetType,
 } from "@/lib/reports";
+import { reportSchema } from "@/lib/validation/reports";
 
 /**
  * Report Server Function: one insert, guard rails split between here and the
@@ -17,13 +14,6 @@ import {
  * and `trg_reports_before_insert`; we pre-check what deserves a friendly
  * message and translate whatever the database still rejects.
  */
-
-const reportSchema = z.object({
-  targetType: z.enum(["poster", "comment", "user"]),
-  targetId: z.uuid(),
-  reason: z.enum(REPORT_REASONS),
-  details: z.string().trim().max(REPORT_DETAILS_MAX),
-});
 
 export async function submitReport(input: {
   targetType: ReportTargetType;

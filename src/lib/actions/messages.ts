@@ -1,7 +1,5 @@
 "use server";
 
-import { z } from "zod";
-
 import { fail, isUuid, requireAuth, type ActionResult } from "@/lib/auth";
 import {
   attachReactions,
@@ -13,14 +11,10 @@ import {
 } from "@/lib/messages";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
-
-const messageBody = z
-  .string()
-  .trim()
-  .min(1, "Write something first.")
-  .max(2000, "Messages are capped at 2000 characters.");
-
-const reactionEmoji = z.string().trim().min(1).max(8);
+import {
+  messageBodySchema,
+  reactionEmojiSchema,
+} from "@/lib/validation/messages";
 
 const MESSAGE_COLUMNS =
   "id, conversation_id, sender_id, body, kind, edited_at, deleted_at, created_at";
@@ -86,7 +80,7 @@ export async function sendMessage(
   const session = await requireAuth();
   if (!isUuid(conversationId)) return fail("bad_id");
 
-  const parsed = messageBody.safeParse(body);
+  const parsed = messageBodySchema.safeParse(body);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "invalid");
   }
@@ -246,7 +240,7 @@ export async function toggleMessageReaction(
   const session = await requireAuth();
   if (!isUuid(messageId)) return fail("bad_id");
 
-  const parsed = reactionEmoji.safeParse(emoji);
+  const parsed = reactionEmojiSchema.safeParse(emoji);
   if (!parsed.success) return fail("invalid");
 
   if (next) {

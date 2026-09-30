@@ -113,7 +113,7 @@ export function ApplicationForm({ defaults }: Props) {
             value={form.phone}
             onChange={(event) => setField("phone", event.target.value)}
             placeholder="98XXXXXXXX"
-            maxLength={30}
+            maxLength={20}
             required
             className={INPUT}
           />

@@ -275,13 +275,13 @@ export function SettingsForm({ email, avatarUrl, defaults }: Props) {
             id="settings-bio"
             value={form.bio}
             onChange={(event) => setField("bio", event.target.value)}
-            maxLength={500}
+            maxLength={300}
             rows={3}
             placeholder="Shopkeeper in Baneshwar. Lost-and-found regular."
             className={INPUT}
           />
           <p className="mt-1 text-right text-xs text-stone">
-            {form.bio.length}/500
+            {form.bio.length}/300
           </p>
         </div>
       </Section>

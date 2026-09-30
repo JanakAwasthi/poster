@@ -5,8 +5,8 @@
 -- thread, feed changes). Subscriptions are silently inert until the table is
 -- part of the supabase_realtime publication — add them idempotently.
 --
--- Security note: the realtime server re-runs each subscriber's SELECT RLS
--- policies before emitting events (conversation membership for messages,
+-- Security note: the realtime server re-runs the SELECT RLS policies of each
+-- subscriber before emitting events (conversation membership for messages,
 -- staff-only rows for moderation) — publication membership alone never
 -- bypasses RLS, and INSERT-only subscriptions need no replica identity.
 -- =============================================================================
