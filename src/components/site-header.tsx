@@ -3,6 +3,7 @@ import Link from "next/link";
 import { signOutAction } from "@/lib/actions/auth";
 import { getViewer } from "@/lib/auth";
 import { Mark, Wordmark } from "./brand";
+import { ThemeToggle } from "./theme-toggle";
 import { HeaderSearchInput } from "./header-search-input";
 import { ScrollInk } from "./scroll-ink";
 
@@ -49,7 +50,7 @@ export async function SiteHeader() {
             className="flex items-center gap-2.5 text-board-ink transition-colors hover:text-board-ink"
             aria-label="Poster, home"
           >
-            <Mark className="h-7 w-7" />
+            <Mark className="h-9 w-9" />
             <Wordmark />
           </Link>
 
@@ -69,6 +70,7 @@ export async function SiteHeader() {
         )}
 
         <div className="header-right gap-2 sm:gap-3">
+          <ThemeToggle />
           {signedIn ? (
             <>
               <Link href="/home" className={`${AUTH_LINK} hidden sm:block`}>

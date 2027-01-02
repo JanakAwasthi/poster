@@ -17,13 +17,13 @@
 --------------------------------------------------------------------------- */
 
 :root {
-  --paper: #e9eaec;
-  --wall: #dcdee2;
-  --card: #f6f6f4;
+  --paper: #ffffff;
+  --wall: #eef0f2;
+  --card: #f7f7f5;
   --ink: #14161a;
   --ink-soft: #3d434b;
   --stone: #6f757e;
-  --line: #c9ccd2;
+  --line: #d9dce0;
   --line-strong: #a6abb4;
 
   --crimson: #e5484d;

@@ -56,17 +56,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#15171b",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#15171b" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
 
 /**
  * Marks `html.js` before first paint so scroll-reveal start states only exist
- * when a script can reveal them again. The dark theme itself is static on the
- * html element — the board is always at night. Kept inline and tiny — head.
+ * when a script can reveal them again, and applies the stored theme
+ * (localStorage `poster-theme`, dark by default) before first paint so the
+ * board never flashes the wrong mode. Kept inline and tiny — head.
  */
-const themeInit = `(function(){document.documentElement.classList.add("js");})();`;
+const themeInit = `(function(){try{if(localStorage.getItem("poster-theme")==="light"){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}document.documentElement.classList.add("js");})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

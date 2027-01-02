@@ -58,7 +58,7 @@ export async function SiteFooter() {
               className="flex items-center gap-2.5 text-board-ink"
               aria-label="Poster, home"
             >
-              <Mark className="h-7 w-7" />
+              <Mark className="h-9 w-9" />
               <Wordmark />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-board-ink/70">
@@ -116,7 +116,7 @@ export async function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-board-ink/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="mono text-board-ink/55">
-            © 2026 Poster · नेपाली &amp; English
+            © {new Date().getFullYear()} Poster · नेपाली &amp; English
           </p>
           <p className="text-xs text-board-ink/55">
             Notices are written by the people and offices who posted them.

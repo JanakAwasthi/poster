@@ -19,6 +19,7 @@ import type { ProfileRow } from "@/lib/db-types";
 import { imageUrl } from "@/lib/image";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { Mark, Wordmark } from "./brand";
+import { ThemeToggle } from "./theme-toggle";
 import { HeaderSearchInput } from "./header-search-input";
 import { ScrollInk } from "./scroll-ink";
 
@@ -196,7 +197,7 @@ export function AppHeader({
             className="flex shrink-0 items-center gap-2.5 text-board-ink transition-colors hover:text-board-ink"
             aria-label="Poster, home"
           >
-            <Mark className="h-7 w-7" />
+            <Mark className="h-9 w-9" />
             <span className="hidden xs:inline">
               <Wordmark />
             </span>
@@ -238,6 +239,7 @@ export function AppHeader({
         </div>
 
         <div className="header-right gap-1.5 sm:gap-2">
+          <ThemeToggle />
           <Link
             href="/create"
             className="btn btn-signal !gap-1.5 !px-3 !text-sm"

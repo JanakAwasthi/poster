@@ -50,6 +50,8 @@ const COPY: Record<
 export function AuthCard({ mode }: { mode: Mode }) {
   const router = useRouter();
   const [sent, setSent] = useState(false);
+  const [sentEmail, setSentEmail] = useState("");
+  const [resending, setResending] = useState(false);
   const schema =
     mode === "signup" ? signUpSchema : mode === "forgot" ? forgotSchema : signInSchema;
 
@@ -104,6 +106,7 @@ export function AuthCard({ mode }: { mode: Mode }) {
         return;
       }
       setSent(true);
+      setSentEmail(values.email);
       toast.success(COPY.signup.done);
       return;
     }
@@ -144,6 +147,32 @@ export function AuthCard({ mode }: { mode: Mode }) {
             <p className="text-base leading-relaxed">
               Sent. Check your inbox — the link is valid for a short while.
             </p>
+            {mode === "signup" ? (
+              <button
+                type="button"
+                disabled={resending}
+                className="btn btn-ghost mt-5 ml-3 disabled:opacity-60"
+                onClick={async () => {
+                  if (resending || !sentEmail) return;
+                  setResending(true);
+                  const { error } = await getBrowserClient().auth.resend({
+                    type: "signup",
+                    email: sentEmail,
+                    options: {
+                      emailRedirectTo: `${window.location.origin}/onboarding`,
+                    },
+                  });
+                  setResending(false);
+                  if (error) toast.error(error.message);
+                  else toast.success("Confirmation email sent again.");
+                }}
+              >
+                {resending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                ) : null}
+                Resend email
+              </button>
+            ) : null}
             <Link href="/login" className="btn btn-ghost mt-5">
               Back to log in
             </Link>
