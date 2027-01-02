@@ -35,10 +35,24 @@ const COLUMNS = `
   )
 `.replace(/\s+/g, " ");
 
+/** Flat variant for the public creator wall: embeds into `profiles` fail
+ *  for signed-out viewers (no anon grant there), so creator/category are
+ *  joined afterwards by `attachMeta`, which tolerates a failed read. */
+const FLAT_COLUMNS = `
+  id, creator_id, category_id, title, description,
+  image_path, image_width, image_height, image_paths,
+  location_label, city, municipality, area,
+  status, expires_at, created_at,
+  like_count, comment_count, save_count, view_count
+`.replace(/\s+/g, " ");
+
 /** Trending looks back this far; newer posts compete on velocity only. */
 const TRENDING_WINDOW_MS = 48 * 60 * 60 * 1000;
 /** Hard ceiling on candidates ranked in memory per trending request. */
 const CANDIDATE_LIMIT = 100;
+/** For-you ranks a wider recent window: followed + local posts must surface
+ *  even when they are not among the very latest arrivals. */
+const FORYOU_CANDIDATE_LIMIT = 200;
 /** Nearby search radius for the device-fix tab. */
 const NEARBY_RADIUS_M = 25_000;
 
@@ -69,11 +83,6 @@ function decodeOffset(cursor: string | null | undefined): number {
   if (!cursor?.startsWith("off:")) return 0;
   const value = Number.parseInt(cursor.slice(4), 10);
   return Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-/** Quote a literal for use inside a PostgREST `or=(...)` filter. */
-function orLiteral(value: string): string {
-  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
 /** Trimmed search text, or null when the query is empty. */
@@ -140,6 +149,7 @@ async function selectPage(
   query: FeedQuery,
   userId: string | null,
   profileCity: string | null,
+  profileMunicipality: string | null,
 ): Promise<PageResult> {
   const q = normalizedQ(query.q);
   const category = await resolveCategoryId(supabase, query.cat);
@@ -151,7 +161,15 @@ async function selectPage(
     case "nearby":
       return nearbyPage(supabase, query, q, category.id);
     case "foryou":
-      return forYouPage(supabase, query, userId, profileCity, q, category.id);
+      return forYouPage(
+        supabase,
+        query,
+        userId,
+        profileCity,
+        profileMunicipality,
+        q,
+        category.id,
+      );
     case "saved":
       return savedPage(supabase, query, userId);
     case "liked":
@@ -291,15 +309,19 @@ async function latestPage(
 }
 
 /**
- * Followed creators first, then your city. Falls back to Latest when the
- * viewer follows nobody and has set no city — an empty wall is worse than a
- * generic one.
+ * Followed creators first, then your set location — blended, not filtered:
+ * a recent candidate window is scored in memory (followed + your city /
+ * municipality, own posts, capped engagement, freshness) and paged with
+ * offset cursors inside that window, like trending. Everything else still
+ * reaches the wall below the personalised tier, so a quiet following list
+ * leaves a full board instead of an empty one.
  */
 async function forYouPage(
   supabase: ServerSupabase,
   query: FeedQuery,
   userId: string | null,
   profileCity: string | null,
+  profileMunicipality: string | null,
   q: string | null,
   categoryId: string | null,
 ): Promise<PageResult> {
@@ -313,29 +335,70 @@ async function forYouPage(
     .select("followee_id")
     .eq("follower_id", userId)
     .limit(500);
+  const followed = new Set((follows ?? []).map((row) => row.followee_id));
 
-  const clauses = [
-    ...(follows ?? []).map((row) => `creator_id.in.(${row.followee_id})`),
-    ...(profileCity ? [`city.eq.${orLiteral(profileCity)}`] : []),
-  ];
-  if (clauses.length === 0) return latestPage(supabase, query, q, categoryId);
-
-  const cursor = decodeCursor(query.cursor);
-  let builder = activePublic(supabase).or(clauses.join(","));
+  let builder = activePublic(supabase);
   if (categoryId) builder = builder.eq("category_id", categoryId);
-  if (cursor) {
-    builder = builder.lte("created_at", cursor.createdAt).neq("id", cursor.id);
-  }
-
   const { data, error } = await builder
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
-    .limit(FEED_PAGE_SIZE + 1);
+    .limit(FORYOU_CANDIDATE_LIMIT);
   if (error) throw error;
 
-  return paginate((data ?? []) as unknown as RawRow[], (row) =>
-    encodeCursor(row),
-  );
+  const ranked = ((data ?? []) as unknown as RawRow[])
+    .map((row) => ({
+      row,
+      score: forYouScore(row, {
+        userId,
+        followed,
+        city: profileCity,
+        municipality: profileMunicipality,
+      }),
+    }))
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.row.created_at.localeCompare(a.row.created_at) ||
+        b.row.id.localeCompare(a.row.id),
+    )
+    .map(({ row }) => row);
+
+  const offset = decodeOffset(query.cursor);
+  return paginate(ranked, (_row, index) => `off:${index + 1}`, offset);
+}
+
+function forYouScore(
+  row: RawRow,
+  ctx: {
+    userId: string;
+    followed: Set<string>;
+    city: string | null;
+    municipality: string | null;
+  },
+): number {
+  let score = 0;
+  const creatorId = typeof row.creator_id === "string" ? row.creator_id : "";
+  if (creatorId && ctx.followed.has(creatorId)) score += 50;
+  if (creatorId && creatorId === ctx.userId) score += 12;
+
+  const matches = (value: unknown, wanted: string | null): boolean =>
+    wanted !== null &&
+    typeof value === "string" &&
+    value.toLowerCase() === wanted.toLowerCase();
+  if (matches(row.city, ctx.city)) score += 25;
+  if (matches(row.municipality, ctx.municipality)) score += 8;
+
+  // Engagement counts, but capped so one viral post cannot pin the wall.
+  score += Math.min(trendingScore(row), 15);
+
+  // Freshness: a new post carries up to +10, decaying to 0 over ~5 days.
+  const posted = Date.parse(row.created_at);
+  const hours = Number.isNaN(posted)
+    ? 999
+    : Math.max(0, (Date.now() - posted) / 3_600_000);
+  score += Math.max(0, 10 - hours / 12);
+
+  return score;
 }
 
 /**
@@ -550,6 +613,7 @@ export async function loadFeedPage(query: FeedQuery): Promise<FeedPage> {
     query,
     viewer.userId,
     viewer.profile?.city ?? null,
+    viewer.profile?.municipality ?? null,
   );
 
   const items = rows.map((row) => ({
@@ -581,7 +645,7 @@ export async function loadCreatorFeedPage(
   const after = decodeCursor(cursor);
   let builder = viewer.supabase
     .from("posters")
-    .select(COLUMNS)
+    .select(FLAT_COLUMNS)
     .eq("creator_id", creatorId);
   if (after) {
     builder = builder.lte("created_at", after.createdAt).neq("id", after.id);

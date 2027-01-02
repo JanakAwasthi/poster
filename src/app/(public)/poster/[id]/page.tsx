@@ -28,6 +28,10 @@ import type { FeedCategory, FeedCreator } from "@/lib/feed";
 
 type PageProps = { params: Promise<{ id: string }> };
 
+// Flat columns only: creator/category are fetched separately in loadPoster.
+// PostgREST embeds into `profiles` fail for signed-out viewers (the anon
+// role holds no SELECT grant on profiles), and a public notice must never
+// 500 because its author row could not be joined.
 const POSTER_COLUMNS = `
   id, creator_id, category_id, title, description, custom_category, tags,
   image_path, image_width, image_height, image_paths,
@@ -35,13 +39,7 @@ const POSTER_COLUMNS = `
   contact_phone, contact_whatsapp, contact_url,
   visibility, status, expires_at, published_at,
   created_at, updated_at,
-  like_count, comment_count, save_count, view_count, share_count,
-  creator:profiles!posters_creator_id_fkey(
-    id, username, full_name, avatar_url, is_verified
-  ),
-  category:categories!posters_category_id_fkey(
-    id, slug, name, icon, color
-  )
+  like_count, comment_count, save_count, view_count, share_count
 `.replace(/\s+/g, " ");
 
 type DetailPoster = {
@@ -107,6 +105,25 @@ const loadPoster = cache(
     if (error && error.code !== "PGRST116") throw error;
     if (!data) return null;
     const poster = data as unknown as DetailPoster;
+
+    // Flat creator/category reads (see POSTER_COLUMNS note): a missing
+    // grant or row degrades to the name-less fallbacks, never a 500.
+    const [creatorRes, categoryRes] = await Promise.all([
+      viewer.supabase
+        .from("profiles")
+        .select("id, username, full_name, avatar_url, is_verified")
+        .eq("id", poster.creator_id)
+        .maybeSingle(),
+      viewer.supabase
+        .from("categories")
+        .select("id, slug, name, icon, color")
+        .eq("id", poster.category_id)
+        .maybeSingle(),
+    ]);
+    poster.creator =
+      (creatorRes.data ?? null) as unknown as FeedCreator | null;
+    poster.category =
+      (categoryRes.data ?? null) as unknown as FeedCategory | null;
 
     let liked = false;
     let saved = false;

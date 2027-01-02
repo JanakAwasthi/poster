@@ -1,15 +1,13 @@
-import Image from "next/image";
-
 /** The Poster mark: the pinned-notice artwork from the brand logo,
- *  cropped to the icon so it stays legible at header sizes. */
+ *  cropped to the icon so it stays legible at header sizes. The PNG
+ *  carries a circular alpha mask, so no corners or background show. */
 export function Mark({ className = "" }: { className?: string }) {
   return (
-    <Image
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       src="/brand/logo-mark.png"
       alt=""
       aria-hidden
-      width={112}
-      height={112}
       className={`shrink-0 rounded-full object-cover ${className}`}
     />
   );

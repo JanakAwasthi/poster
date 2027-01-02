@@ -36,7 +36,9 @@ const loadProfile = cache(async (id: string): Promise<ProfileResult | null> => {
   let query = viewer.supabase.from("profiles").select("*");
   query = isUuid(id) ? query.eq("id", id) : query.eq("username", id);
   const { data, error } = await query.maybeSingle();
-  if (error && error.code !== "PGRST116") throw error;
+  // 42501 (anon has no SELECT grant on profiles in some environments) reads
+  // as "no such profile" for signed-out viewers instead of a 500.
+  if (error && error.code !== "PGRST116" && error.code !== "42501") throw error;
   if (!data) return null;
   const profile = data as ProfileRow;
 
