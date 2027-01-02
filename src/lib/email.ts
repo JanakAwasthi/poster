@@ -52,7 +52,7 @@ export function brandHtml(opts: {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const cta = opts.cta
     ? `<p style="margin:24px 0 0"><a href="${siteUrl}${esc(opts.cta.href)}" ` +
-      `style="display:inline-block;background:#14161a;color:#ffb020;padding:12px 20px;` +
+      `style="display:inline-block;background:#14161a;color:#f2f2ef;padding:12px 20px;` +
       `font-weight:700;text-decoration:none;letter-spacing:1px">${esc(opts.cta.label)}</a></p>`
     : "";
 
@@ -61,7 +61,7 @@ export function brandHtml(opts: {
     `font-family:Arial,Helvetica,sans-serif;color:#1b1d20">` +
     `<div style="max-width:560px;margin:0 auto;background:#f6f6f4;border:1px solid #d7d8db">` +
     `<div style="background:#14161a;padding:16px 24px">` +
-    `<span style="color:#ffb020;font-weight:700;letter-spacing:4px">POSTER</span></div>` +
+    `<span style="color:#f2f2ef;font-weight:700;letter-spacing:4px">POSTER</span></div>` +
     `<div style="padding:28px 24px">` +
     `<h1 style="margin:0 0 14px;font-size:22px;line-height:1.25">${esc(opts.heading)}</h1>` +
     `<p style="margin:0 0 12px;line-height:1.6;font-size:15px">${esc(opts.body)}</p>` +

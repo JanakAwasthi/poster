@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <main className="flex min-h-dvh flex-1 flex-col items-center justify-center gap-7 bg-wall px-6 py-16 text-center">
       <Link href="/" className="flex items-center gap-3" aria-label="Poster home">
-        <span className="flex h-9 w-9 items-center justify-center bg-amber font-display text-xl font-bold text-board">
+        <span className="flex h-9 w-9 items-center justify-center bg-amber font-display text-xl font-bold text-on-accent">
           P
         </span>
         <span className="font-display text-2xl uppercase tracking-[0.2em]">

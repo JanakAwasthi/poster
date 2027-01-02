@@ -18,7 +18,7 @@ type Props = {
 };
 
 const compactIdle =
-  "inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-ink/35 px-2 mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-ink-soft transition-colors hover:border-amber hover:bg-amber hover:text-board disabled:opacity-60";
+  "inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-ink/35 px-2 mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-ink-soft transition-colors hover:border-amber hover:bg-amber hover:text-on-accent disabled:opacity-60";
 const compactOn =
   "inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-line bg-wall px-2 mono text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-stone transition-colors hover:border-ink hover:text-ink disabled:opacity-60";
 

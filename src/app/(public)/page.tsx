@@ -80,7 +80,7 @@ function FeaturedNotice() {
       <article className="notice overflow-hidden">
         {/* The board strip: amber signal type on the slab itself. */}
         <div className="flex items-center justify-between gap-3 bg-board px-4 py-2.5">
-          <span className="mono text-[0.7rem] font-bold uppercase tracking-[0.2em] text-amber">
+          <span className="mono text-[0.7rem] font-bold uppercase tracking-[0.2em] text-board-ink">
             Live · <span lang="ne">बनेश्वर</span>
           </span>
           <span className="mono text-[0.7rem] font-semibold uppercase tracking-[0.15em] text-board-ink/55">
@@ -163,13 +163,13 @@ export default async function HomePage() {
                 The noticeboard
                 <br />
                 for{" "}
-                <span className="inline-block bg-amber px-2.5 py-1 leading-[1.15] text-board">
+                <span className="inline-block bg-amber px-2.5 py-1 leading-[1.15] text-on-accent">
                   Nepal
                 </span>
               </h1>
 
               <p
-                className="rise-in mt-6 inline-block bg-board px-3 py-1.5 font-display text-xl font-bold uppercase tracking-[0.12em] text-amber sm:text-2xl"
+                className="rise-in mt-6 inline-block bg-board px-3 py-1.5 font-display text-xl font-bold uppercase tracking-[0.12em] text-board-ink sm:text-2xl"
                 style={{ animationDelay: "160ms" }}
               >
                 Rooms · jobs · road closures · lost &amp; found

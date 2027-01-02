@@ -34,7 +34,7 @@ export default async function OnboardingPage({
           <VerifiedToast />
           <p
             role="status"
-            className="mono mb-4 inline-block border border-amber bg-amber px-2.5 py-1 text-xs font-bold tracking-[0.08em] text-board"
+            className="mono mb-4 inline-block border border-amber bg-amber px-2.5 py-1 text-xs font-bold tracking-[0.08em] text-on-accent"
           >
             ✓ Email verified — welcome to Poster
           </p>

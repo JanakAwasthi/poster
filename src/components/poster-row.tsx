@@ -195,7 +195,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
             />
             {item.image_paths.length > 1 ? (
               <span
-                className="absolute bottom-0 right-0 rounded-tl-md bg-board px-2 py-1.5 font-display text-xs uppercase tracking-[0.12em] text-amber"
+                className="absolute bottom-0 right-0 rounded-tl-md bg-board px-2 py-1.5 font-display text-xs uppercase tracking-[0.12em] text-board-ink"
                 aria-label={`${item.image_paths.length - 1} more photos`}
               >
                 +{item.image_paths.length - 1}

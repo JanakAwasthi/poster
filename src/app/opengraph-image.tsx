@@ -22,7 +22,7 @@ export default function OpenGraphImage() {
           backgroundColor: "#14161a",
           color: "#f6f6f4",
           padding: "72px",
-          borderTop: "24px solid #ffb020",
+          borderTop: "24px solid #f2f2ef",
         }}
       >
         <div
@@ -36,7 +36,7 @@ export default function OpenGraphImage() {
             style={{
               display: "flex",
               alignItems: "center",
-              backgroundColor: "#ffb020",
+              backgroundColor: "#f2f2ef",
               color: "#14161a",
               padding: "12px 28px",
               fontSize: 46,
@@ -75,7 +75,7 @@ export default function OpenGraphImage() {
             letterSpacing: "4px",
           }}
         >
-          <span style={{ color: "#ffb020" }}>POST · REVIEW · READ</span>
+          <span style={{ color: "#f2f2ef" }}>POST · REVIEW · READ</span>
           <span style={{ color: "#9a9c9f" }}>EVERYTHING ON YOUR STREET</span>
         </div>
       </div>

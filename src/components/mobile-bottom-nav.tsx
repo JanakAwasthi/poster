@@ -100,7 +100,7 @@ export function MobileBottomNav({ profileId }: Props) {
   }, [term, pathname, go]);
 
   const focusBorder =
-    pathname === "/home" ? "focus:border-sky" : "focus:border-amber";
+    pathname === "/home" ? "focus:border-sky" : "focus:border-board-ink";
 
   return (
     <>
@@ -130,7 +130,7 @@ export function MobileBottomNav({ profileId }: Props) {
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
-              className="shrink-0 px-2 py-2 font-display text-sm font-semibold uppercase tracking-wide text-board-ink/70 transition-colors hover:text-amber"
+              className="shrink-0 px-2 py-2 font-display text-sm font-semibold uppercase tracking-wide text-board-ink/70 transition-colors hover:text-board-ink"
             >
               Cancel
             </button>
@@ -157,7 +157,7 @@ export function MobileBottomNav({ profileId }: Props) {
                 aria-label={cell.label}
                 aria-expanded={searchOpen}
                 className={`${cellClass} ${
-                  searchOpen ? "text-amber" : "text-board-ink/70 hover:text-amber"
+                  searchOpen ? "text-board-ink" : "text-board-ink/70 hover:text-board-ink"
                 }`}
               >
                 <Icon className={iconClass} aria-hidden="true" />
@@ -174,7 +174,7 @@ export function MobileBottomNav({ profileId }: Props) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`${cellClass} ${
-                active ? "text-amber" : "text-board-ink/70 hover:text-amber"
+                active ? "text-board-ink" : "text-board-ink/70 hover:text-board-ink"
               }`}
             >
               <Icon className={iconClass} aria-hidden="true" />

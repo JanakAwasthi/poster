@@ -39,7 +39,7 @@ export function CategoryRail({
         href={feedHref("/home", tab, { q })}
         aria-current={cat ? undefined : "true"}
         className={`chip shrink-0 rounded-full border-none px-3.5 py-1 ${
-          cat ? "bg-ink/5 hover:bg-ink/10" : "bg-amber text-board hover:bg-amber hover:text-board"
+          cat ? "bg-ink/5 hover:bg-ink/10" : "bg-amber text-on-accent hover:bg-amber hover:text-on-accent"
         }`}
       >
         All
@@ -56,7 +56,7 @@ export function CategoryRail({
             aria-current={isActive ? "true" : undefined}
             className={`chip shrink-0 rounded-full border-none px-3.5 py-1 ${
               isActive
-                ? "bg-amber text-board hover:bg-amber hover:text-board"
+                ? "bg-amber text-on-accent hover:bg-amber hover:text-on-accent"
                 : "bg-ink/5 hover:bg-ink/10"
             }`}
           >

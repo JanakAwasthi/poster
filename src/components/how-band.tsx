@@ -64,13 +64,13 @@ export function HowBand() {
     >
       <div className="p-5 sm:p-7">
         <p className="eyebrow">How it works · कसरी काम गर्छ</p>
-        <h2 className="mt-2 text-2xl text-amber sm:text-3xl">
+        <h2 className="mt-2 text-2xl text-board-ink sm:text-3xl">
           Post it where it matters.
         </h2>
         <ol className="mt-6 grid gap-6 sm:grid-cols-3 sm:gap-8">
           {HOW_STEPS.map((step) => (
-            <li key={step.n} className="border-t-2 border-amber/50 pt-3.5">
-              <span className="mono text-amber">{step.n}</span>
+            <li key={step.n} className="border-t-2 border-board-ink/40 pt-3.5">
+              <span className="mono text-board-ink">{step.n}</span>
               <h3 className="mt-2 text-lg sm:text-xl">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-board-ink/70">
                 {step.body}

@@ -8,12 +8,12 @@
    Poster design tokens — the departure board
 
    An airport operations console: cool steel-grey canvas, warm bone panels,
-   and always-black display strips carrying amber signal type. Depth is
+   and always-black display strips carrying white signal type. Depth is
    flat — hairline steel borders, small soft radii on every rectangle, no
-   floating shadows. Marigold/amber is the board's signal colour (type on
-   black, fills under dark ink); crimson is alert-red for status only. Dark
-   mode is the same board at night: the strips stay black, the canvas drops
-   into the room.
+   floating shadows. The accent is pure monochrome: ink-black in light
+   mode, paper-white in dark (type on black, fills under contrasting ink);
+   crimson is alert-red for status only. Dark mode is the same board at
+   night: the strips stay black, the canvas drops into the room.
 --------------------------------------------------------------------------- */
 
 :root {
@@ -28,19 +28,21 @@
 
   --crimson: #e5484d;
   --crimson-deep: #c9373c;
-  --marigold: #ffb020;
+  --marigold: #14161a;
   --moss: #0d8a5f;
   --sky: #2b5fd9;
 
   /* Display strips are black in both modes — the board itself. */
   --board: #14161a;
   --board-ink: #f2f2ef;
-  --amber: #ffb020;
+  --amber: #14161a;
+  /* Text that sits on an --amber fill: paper-white here, board-black in dark. */
+  --on-accent: #f2f2ef;
 
   /* Flat design: shadows are switched off at the token, so every legacy
      `var(--shadow)` offset in markup collapses to nothing. */
   --shadow: transparent;
-  /* One tone only: the stub is a solid amber tab, no tick barcode. */
+  /* One tone only: the stub is a solid accent tab, no tick barcode. */
   --tape: var(--amber);
   --stamp-ink: var(--crimson);
 
@@ -59,13 +61,14 @@
 
   --crimson: #ff6369;
   --crimson-deep: #ff8289;
-  --marigold: #ffc233;
+  --marigold: #f2f2ef;
   --moss: #2fce8f;
   --sky: #6f97ff;
 
   --board: #0d0f13;
   --board-ink: #f2f2ef;
-  --amber: #ffc233;
+  --amber: #f2f2ef;
+  --on-accent: #0d0f13;
 
   --shadow: transparent;
 
@@ -91,6 +94,7 @@
   --color-board: var(--board);
   --color-board-ink: var(--board-ink);
   --color-amber: var(--amber);
+  --color-on-accent: var(--on-accent);
 
   /* Every rectangle carries a small soft radius — panels, cards, buttons,
      chips and inputs all round off gently instead of welding square.
@@ -165,7 +169,7 @@
 
   ::selection {
     background-color: var(--marigold);
-    color: #14161a;
+    color: var(--on-accent);
   }
 
   :focus-visible {
@@ -606,7 +610,7 @@ html.js [data-reveal].is-revealed {
     mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 75%);
   }
 
-  /* THE signature: a split-flap display strip. Board-black slab, amber
+  /* THE signature: a split-flap display strip. Board-black slab, white
      signal type, flipped into place on load. Section labels live here. */
   .eyebrow {
     display: inline-block;
@@ -616,9 +620,9 @@ html.js [data-reveal].is-revealed {
     letter-spacing: 0.18em;
     line-height: 1.5;
     text-transform: uppercase;
-    color: var(--amber);
+    color: var(--board-ink);
     background: var(--board);
-    border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--board));
+    border: 1px solid color-mix(in srgb, var(--board-ink) 40%, var(--board));
     border-radius: var(--radius-sm);
     padding: 0.16rem 0.6rem;
     box-shadow: none;
@@ -627,7 +631,7 @@ html.js [data-reveal].is-revealed {
   }
 
   .dark .eyebrow {
-    border-color: color-mix(in srgb, var(--amber) 30%, var(--board));
+    border-color: color-mix(in srgb, var(--board-ink) 30%, var(--board));
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -708,21 +712,21 @@ html.js [data-reveal].is-revealed {
   .btn-primary {
     background-color: var(--board);
     border-color: var(--board);
-    color: var(--amber);
+    color: var(--board-ink);
   }
 
   .btn-primary:hover {
     background-color: var(--amber);
     border-color: var(--amber);
-    color: var(--board);
+    color: var(--on-accent);
   }
 
-  /* Amber slab for sitting on board-black strips: flips to bone on hover
+  /* Accent slab for sitting on board-black strips: flips to bone on hover
      so it stays visible against the black bar. */
   .btn-signal {
     background-color: var(--amber);
     border-color: var(--amber);
-    color: var(--board);
+    color: var(--on-accent);
   }
 
   .btn-signal:hover {
@@ -732,7 +736,7 @@ html.js [data-reveal].is-revealed {
   }
 
   /* Filter tile: steel hairline, no float. Active states are painted
-     in markup (ink slab or amber fill) and read straight off the tokens. */
+     in markup (ink slab or accent fill) and read straight off the tokens. */
   .chip {
     display: inline-flex;
     align-items: center;
@@ -796,7 +800,7 @@ html.js [data-reveal].is-revealed {
   }
 
   /* The toolbar wakes up when anything inside it takes focus — an
-     amber signal halo swings around the whole panel. */
+     accent halo swings around the whole panel. */
   .toolbar-card {
     transition:
       border-color 240ms ease,
@@ -808,7 +812,7 @@ html.js [data-reveal].is-revealed {
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--marigold) 55%, transparent);
   }
 
-  /* Reading progress: a solid amber line drawn across the top, scaling
+  /* Reading progress: a solid accent line drawn across the top, scaling
      from the left. */
   .scroll-ink {
     position: fixed;

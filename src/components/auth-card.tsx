@@ -247,7 +247,7 @@ export function AuthCard({ mode }: { mode: Mode }) {
                     No account yet?{" "}
                     <Link
                       href="/signup"
-                      className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:bg-amber"
+                      className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:bg-amber hover:text-on-accent"
                     >
                       Create one
                     </Link>
@@ -259,7 +259,7 @@ export function AuthCard({ mode }: { mode: Mode }) {
                   Already have one?{" "}
                   <Link
                     href="/login"
-                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:bg-amber"
+                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:bg-amber hover:text-on-accent"
                   >
                     Log in
                   </Link>
@@ -270,7 +270,7 @@ export function AuthCard({ mode }: { mode: Mode }) {
                   Remembered it?{" "}
                   <Link
                     href="/login"
-                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:bg-amber"
+                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:bg-amber hover:text-on-accent"
                   >
                     Log in
                   </Link>

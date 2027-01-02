@@ -193,7 +193,7 @@ export function AppHeader({
         <div className="header-left">
           <Link
             href="/home"
-            className="flex shrink-0 items-center gap-2.5 text-board-ink transition-colors hover:text-amber"
+            className="flex shrink-0 items-center gap-2.5 text-board-ink transition-colors hover:text-board-ink"
             aria-label="Poster, home"
           >
             <Mark className="h-7 w-7" />
@@ -220,8 +220,8 @@ export function AppHeader({
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-display text-sm font-semibold uppercase tracking-wide transition-colors duration-200 ${
                     active
-                      ? "border-amber bg-amber text-board"
-                      : "border-transparent text-board-ink/75 hover:border-amber hover:bg-amber hover:text-board"
+                      ? "border-amber bg-amber text-on-accent"
+                      : "border-transparent text-board-ink/75 hover:border-board-ink hover:bg-amber hover:text-on-accent"
                   }`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
@@ -268,8 +268,8 @@ export function AppHeader({
                       : "inline-flex"
                 } items-center gap-1.5 rounded-lg border px-3 py-1.5 font-display text-sm font-semibold uppercase tracking-wide transition-colors duration-200 ${
                   active
-                    ? "border-amber bg-amber text-board"
-                    : "border-transparent text-board-ink/75 hover:border-amber hover:bg-amber hover:text-board"
+                    ? "border-amber bg-amber text-on-accent"
+                    : "border-transparent text-board-ink/75 hover:border-board-ink hover:bg-amber hover:text-on-accent"
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
@@ -283,7 +283,7 @@ export function AppHeader({
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-board-ink/40 bg-board-ink/10 font-display text-sm font-bold text-board-ink transition-colors hover:border-amber hover:text-amber"
+              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-board-ink/40 bg-board-ink/10 font-display text-sm font-bold text-board-ink transition-colors hover:border-board-ink hover:text-board-ink"
               aria-label={`Account menu for ${displayName}`}
               aria-expanded={menuOpen}
               aria-haspopup="menu"

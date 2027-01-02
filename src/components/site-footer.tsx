@@ -73,7 +73,7 @@ export async function SiteFooter() {
               <form action={signOutAction} className="mt-5">
                 <button
                   type="submit"
-                  className="text-sm font-medium text-board-ink/70 transition-colors hover:text-amber"
+                  className="text-sm font-medium text-board-ink/70 transition-colors hover:text-board-ink"
                 >
                   Log out
                 </button>
@@ -88,7 +88,7 @@ export async function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-board-ink/70 transition-colors hover:text-amber"
+                    className="text-sm text-board-ink/70 transition-colors hover:text-board-ink"
                   >
                     {link.label}
                   </Link>
@@ -104,7 +104,7 @@ export async function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-board-ink/70 transition-colors hover:text-amber"
+                    className="text-sm text-board-ink/70 transition-colors hover:text-board-ink"
                   >
                     {link.label}
                   </Link>
