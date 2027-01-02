@@ -177,7 +177,7 @@ export default async function HomePage({
               tab={tab}
               initialItems={page.items}
               initialCursor={page.nextCursor}
-              restoreKey={`home|${tab}|${q}|${cat}`}
+              restoreKey={`home|${tab}|${q}|${cat}|${page.seed ?? ""}`}
               layout="list"
               q={keep.q}
               cat={keep.cat}

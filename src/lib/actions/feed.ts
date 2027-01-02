@@ -56,7 +56,11 @@ const FORYOU_CANDIDATE_LIMIT = 200;
 /** Nearby search radius for the device-fix tab. */
 const NEARBY_RADIUS_M = 25_000;
 
-type PageResult = { rows: unknown[]; nextCursor: string | null };
+type PageResult = {
+  rows: unknown[];
+  nextCursor: string | null;
+  seed?: string | null;
+};
 type Cursor = { createdAt: string; id: string };
 
 /**
@@ -388,7 +392,10 @@ async function forYouPage(
     .map(({ row }) => row);
 
   const offset = decodeOffset(query.cursor);
-  return paginate(ranked, (_row, index) => `off:${index + 1}:${seed}`, offset);
+  return {
+    ...paginate(ranked, (_row, index) => `off:${index + 1}:${seed}`, offset),
+    seed,
+  };
 }
 
 function forYouScore(
@@ -638,7 +645,7 @@ async function attachViewerState(
 export async function loadFeedPage(query: FeedQuery): Promise<FeedPage> {
   const viewer = await getViewer();
 
-  const { rows, nextCursor } = await selectPage(
+  const { rows, nextCursor, seed } = await selectPage(
     viewer.supabase,
     query,
     viewer.userId,
@@ -656,7 +663,7 @@ export async function loadFeedPage(query: FeedQuery): Promise<FeedPage> {
   await attachMeta(viewer.supabase, items);
   await attachViewerState(viewer.supabase, viewer.userId, items);
 
-  return { items, nextCursor };
+  return { items, nextCursor, seed: seed ?? null };
 }
 
 /**
