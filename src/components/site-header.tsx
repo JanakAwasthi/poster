@@ -22,12 +22,12 @@ function navFor(signedIn: boolean) {
 
 /* Secondary actions stay quiet text links — the sign tabs carry the eye. */
 const AUTH_LINK =
-  "text-sm font-semibold text-board-ink/75 transition-colors hover:text-board-ink";
+  "text-sm font-semibold text-ink-soft transition-colors hover:text-ink";
 
 /* Nav labels are terminal tabs: hover floods the cell amber, like a
    gate status flipping. */
 const NAV_LINK =
-  "px-3 py-1.5 rounded-lg border border-transparent font-display font-semibold uppercase tracking-wide text-sm text-board-ink/75 transition-colors duration-200 hover:border-amber hover:bg-amber hover:text-on-accent";
+  "px-3 py-1.5 rounded-lg border border-transparent font-display font-semibold uppercase tracking-wide text-sm text-ink-soft transition-colors duration-200 hover:border-amber hover:bg-amber hover:text-on-accent";
 
 /**
  * Marketing chrome for every signed-out route. It reads the session so the
@@ -41,13 +41,13 @@ export async function SiteHeader() {
   const NAV = navFor(signedIn);
 
   return (
-    <header className="sticky top-0 z-[1100] border-b border-line bg-board">
+    <header className="sticky top-0 z-[1100] border-b border-line bg-paper">
       <ScrollInk />
       <div className="shell header-bar h-14">
         <div className="header-left">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-board-ink transition-colors hover:text-board-ink"
+            className="flex items-center gap-2.5 text-ink transition-colors hover:text-ink"
             aria-label="Poster, home"
           >
             <Mark className="h-9 w-9" />

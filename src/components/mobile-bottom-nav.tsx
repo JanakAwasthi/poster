@@ -100,12 +100,12 @@ export function MobileBottomNav({ profileId }: Props) {
   }, [term, pathname, go]);
 
   const focusBorder =
-    pathname === "/home" ? "focus:border-sky" : "focus:border-board-ink";
+    pathname === "/home" ? "focus:border-sky" : "focus:border-ink";
 
   return (
     <>
       {searchOpen && (
-        <div className="fixed inset-x-0 bottom-16 z-[1051] hidden border-t border-board-ink/20 bg-board p-2 max-[768px]:block">
+        <div className="fixed inset-x-0 bottom-16 z-[1051] hidden border-t border-line bg-paper p-2 max-[768px]:block">
           <form
             role="search"
             onSubmit={submitSearch}
@@ -113,7 +113,7 @@ export function MobileBottomNav({ profileId }: Props) {
           >
             <div className="relative min-w-0 flex-1">
               <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-board-ink/60"
+                className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/60"
                 aria-hidden="true"
               />
               <input
@@ -124,13 +124,13 @@ export function MobileBottomNav({ profileId }: Props) {
                 autoFocus
                 value={term}
                 onChange={(event) => setTerm(event.currentTarget.value)}
-                className={`w-full rounded-lg border border-board-ink/25 bg-board-ink/10 py-2 pl-8 pr-3 font-display text-sm font-semibold uppercase tracking-wide text-board-ink/60 outline-none placeholder:text-board-ink/60 ${focusBorder}`}
+                className={`w-full rounded-lg border border-line bg-wall py-2 pl-8 pr-3 font-display text-sm font-semibold uppercase tracking-wide text-ink/60 outline-none placeholder:text-ink/60 ${focusBorder}`}
               />
             </div>
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
-              className="shrink-0 px-2 py-2 font-display text-sm font-semibold uppercase tracking-wide text-board-ink/70 transition-colors hover:text-board-ink"
+              className="shrink-0 px-2 py-2 font-display text-sm font-semibold uppercase tracking-wide text-ink/70 transition-colors hover:text-ink"
             >
               Cancel
             </button>
@@ -139,7 +139,7 @@ export function MobileBottomNav({ profileId }: Props) {
       )}
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-[1050] hidden h-16 border-t border-board-ink/20 bg-board max-[768px]:flex"
+        className="fixed inset-x-0 bottom-0 z-[1050] hidden h-16 border-t border-line bg-paper max-[768px]:flex"
       >
         {cells.map((cell) => {
           const Icon = cell.icon;
@@ -157,7 +157,7 @@ export function MobileBottomNav({ profileId }: Props) {
                 aria-label={cell.label}
                 aria-expanded={searchOpen}
                 className={`${cellClass} ${
-                  searchOpen ? "text-board-ink" : "text-board-ink/70 hover:text-board-ink"
+                  searchOpen ? "text-ink" : "text-ink/70 hover:text-ink"
                 }`}
               >
                 <Icon className={iconClass} aria-hidden="true" />
@@ -174,7 +174,7 @@ export function MobileBottomNav({ profileId }: Props) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`${cellClass} ${
-                active ? "text-board-ink" : "text-board-ink/70 hover:text-board-ink"
+                active ? "text-ink" : "text-ink/70 hover:text-ink"
               }`}
             >
               <Icon className={iconClass} aria-hidden="true" />

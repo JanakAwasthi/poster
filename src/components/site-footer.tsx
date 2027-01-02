@@ -47,7 +47,7 @@ export async function SiteFooter() {
     : [{ href: "/login", label: "Log in to browse" }, ...BOARD_LINKS.slice(1)];
 
   return (
-    <footer className="bg-board text-board-ink">
+    <footer className="border-t border-line bg-wall text-ink">
       {/* The runway centreline runs up to the strip. */}
       <div className="awning" aria-hidden="true" />
       <div className="shell py-10">
@@ -55,17 +55,17 @@ export async function SiteFooter() {
           <div className="lg:col-span-2">
             <Link
               href="/"
-              className="flex items-center gap-2.5 text-board-ink"
+              className="flex items-center gap-2.5 text-ink"
               aria-label="Poster, home"
             >
               <Mark className="h-9 w-9" />
               <Wordmark />
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-board-ink/70">
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink/70">
               The noticeboard for Nepal. Built for Nepal — two languages,
               every municipality, no advertising.
             </p>
-            <p className="deva mt-5 text-sm text-board-ink/55">
+            <p className="deva mt-5 text-sm text-ink/55">
               काठमाडौँ, नेपाल
             </p>
 
@@ -73,7 +73,7 @@ export async function SiteFooter() {
               <form action={signOutAction} className="mt-5">
                 <button
                   type="submit"
-                  className="text-sm font-medium text-board-ink/70 transition-colors hover:text-board-ink"
+                  className="text-sm font-medium text-ink/70 transition-colors hover:text-ink"
                 >
                   Log out
                 </button>
@@ -88,7 +88,7 @@ export async function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-board-ink/70 transition-colors hover:text-board-ink"
+                    className="text-sm text-ink/70 transition-colors hover:text-ink"
                   >
                     {link.label}
                   </Link>
@@ -104,7 +104,7 @@ export async function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-board-ink/70 transition-colors hover:text-board-ink"
+                    className="text-sm text-ink/70 transition-colors hover:text-ink"
                   >
                     {link.label}
                   </Link>
@@ -114,11 +114,11 @@ export async function SiteFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-board-ink/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="mono text-board-ink/55">
+        <div className="mt-10 flex flex-col gap-3 border-t border-line/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="mono text-ink/55">
             © {new Date().getFullYear()} Poster · नेपाली &amp; English
           </p>
-          <p className="text-xs text-board-ink/55">
+          <p className="text-xs text-ink/55">
             Notices are written by the people and offices who posted them.
           </p>
         </div>

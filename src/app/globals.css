@@ -729,18 +729,18 @@ html.js [data-reveal].is-revealed {
     color: var(--ink);
   }
 
-  /* Bone slab for sitting on board-black strips (the strips stay black in
-     both modes, so this never uses --amber): dims a touch on hover. */
+  /* Accent slab for sitting on light surfaces (headers, hero): the
+     monochrome accent fill with contrasting ink, inverting on hover. */
   .btn-signal {
-    background-color: var(--board-ink);
-    border-color: var(--board-ink);
-    color: var(--board);
+    background-color: var(--amber);
+    border-color: var(--amber);
+    color: var(--on-accent);
   }
 
   .btn-signal:hover {
-    background-color: color-mix(in srgb, var(--board-ink) 82%, var(--board));
-    border-color: color-mix(in srgb, var(--board-ink) 82%, var(--board));
-    color: var(--board);
+    background-color: var(--paper);
+    border-color: var(--amber);
+    color: var(--amber);
   }
 
   /* Filter tile: steel hairline, no float. Active states are painted

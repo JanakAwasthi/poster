@@ -21,7 +21,7 @@ export function Wordmark() {
       </span>
       <span
         lang="ne"
-        className="deva text-[0.85rem] leading-none text-board-ink/60"
+        className="deva text-[0.85rem] leading-none text-ink-soft"
       >
         पोस्टर
       </span>

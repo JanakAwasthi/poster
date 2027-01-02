@@ -91,12 +91,12 @@ export function HeaderSearchInput() {
   }, [term, pathname, go]);
 
   const focusBorder =
-    pathname === "/home" ? "focus:border-sky" : "focus:border-board-ink";
+    pathname === "/home" ? "focus:border-sky" : "focus:border-ink";
 
   return (
     <div className="relative w-full">
       <Search
-        className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-board-ink/60"
+        className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/60"
         aria-hidden="true"
       />
       <input
@@ -105,7 +105,7 @@ export function HeaderSearchInput() {
         placeholder="Search"
         value={term}
         onChange={(event) => setTerm(event.currentTarget.value)}
-        className={`w-full rounded-lg border border-board-ink/25 bg-board-ink/10 py-1.5 pl-8 pr-3 font-display text-sm font-semibold uppercase tracking-wide text-board-ink/60 outline-none transition-colors duration-200 placeholder:text-board-ink/60 hover:border-board-ink ${focusBorder}`}
+        className={`w-full rounded-lg border border-line bg-wall py-1.5 pl-8 pr-3 font-display text-sm font-semibold uppercase tracking-wide text-ink/60 outline-none transition-colors duration-200 placeholder:text-ink/60 hover:border-ink ${focusBorder}`}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
