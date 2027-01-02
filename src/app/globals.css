@@ -721,17 +721,25 @@ html.js [data-reveal].is-revealed {
     color: var(--on-accent);
   }
 
-  /* Accent slab for sitting on board-black strips: flips to bone on hover
-     so it stays visible against the black bar. */
+  /* Light mode: --amber is ink-black there, so the dark-mode hover flip
+     above would be invisible — hover inverts to paper with ink type. */
+  :root:not(.dark) .btn-primary:hover {
+    background-color: var(--paper);
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* Bone slab for sitting on board-black strips (the strips stay black in
+     both modes, so this never uses --amber): dims a touch on hover. */
   .btn-signal {
-    background-color: var(--amber);
-    border-color: var(--amber);
-    color: var(--on-accent);
+    background-color: var(--board-ink);
+    border-color: var(--board-ink);
+    color: var(--board);
   }
 
   .btn-signal:hover {
-    background-color: var(--board-ink);
-    border-color: var(--board-ink);
+    background-color: color-mix(in srgb, var(--board-ink) 82%, var(--board));
+    border-color: color-mix(in srgb, var(--board-ink) 82%, var(--board));
     color: var(--board);
   }
 

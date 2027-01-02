@@ -85,6 +85,24 @@ function decodeOffset(cursor: string | null | undefined): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+/** For-you shuffle seed riding in the offset cursor (`off:<n>:<seed>`), so
+ *  one browsing session ranks consistently while every fresh load (no
+ *  cursor) reshuffles. `decodeOffset` already stops parsing at the colon. */
+function decodeSeed(cursor: string | null | undefined): string | null {
+  if (!cursor?.startsWith("off:")) return null;
+  return cursor.split(":")[2] ?? null;
+}
+
+/** Stable 0..1 hash of a string (FNV-1a) — the shuffle jitter source. */
+function hash01(value: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
 /** Trimmed search text, or null when the query is empty. */
 function normalizedQ(q: string | undefined): string | null {
   const trimmed = q?.trim();
@@ -345,6 +363,11 @@ async function forYouPage(
     .limit(FORYOU_CANDIDATE_LIMIT);
   if (error) throw error;
 
+  // One seed per browsing session (fresh load = no cursor = new seed), so
+  // the wall reshuffles between refreshes but paging stays coherent.
+  const seed =
+    decodeSeed(query.cursor) ?? Math.random().toString(36).slice(2, 10);
+
   const ranked = ((data ?? []) as unknown as RawRow[])
     .map((row) => ({
       row,
@@ -353,6 +376,7 @@ async function forYouPage(
         followed,
         city: profileCity,
         municipality: profileMunicipality,
+        seed,
       }),
     }))
     .sort(
@@ -364,7 +388,7 @@ async function forYouPage(
     .map(({ row }) => row);
 
   const offset = decodeOffset(query.cursor);
-  return paginate(ranked, (_row, index) => `off:${index + 1}`, offset);
+  return paginate(ranked, (_row, index) => `off:${index + 1}:${seed}`, offset);
 }
 
 function forYouScore(
@@ -374,6 +398,7 @@ function forYouScore(
     followed: Set<string>;
     city: string | null;
     municipality: string | null;
+    seed: string;
   },
 ): number {
   let score = 0;
@@ -397,6 +422,11 @@ function forYouScore(
     ? 999
     : Math.max(0, (Date.now() - posted) / 3_600_000);
   score += Math.max(0, 10 - hours / 12);
+
+  // Per-refresh shuffle (seeded by the session seed): up to +18, sized to
+  // reorder within a tier (followed 50 / city 25) without crossing tiers,
+  // so every refresh shows a different wall with the same priorities.
+  score += hash01(`${ctx.seed}:${row.id}`) * 18;
 
   return score;
 }

@@ -68,7 +68,7 @@ export function FeedTabs({
             ) : null}
             <span
               className={`relative z-10 ${
-                isActive ? "text-amber" : "text-ink-soft transition-colors hover:text-ink"
+                isActive ? "text-board-ink" : "text-ink-soft transition-colors hover:text-ink"
               }`}
             >
               {LABELS[tab]}

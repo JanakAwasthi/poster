@@ -170,16 +170,16 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
         <ExpandableText
           text={item.description}
           href={`/poster/${item.id}`}
-          className="mt-2 text-sm leading-relaxed text-stone"
+          className="mt-2 text-sm leading-relaxed text-ink-soft"
         />
 
-        {/* The photo shown tidy, exactly as the detail page shows it:
-            natural aspect, uncropped, capped and centred at 600px —
-            never bled across the full card width. */}
+        {/* The photo as a uniform 16/10 cover frame: every row keeps the
+            same rhythm regardless of the upload's orientation, instead of
+            a tall portrait image swallowing the whole sheet. */}
         {item.image_path ? (
           <Link
             href={`/poster/${item.id}`}
-            className="relative mx-auto mt-4 mb-4 block w-full max-w-[600px] overflow-hidden rounded-[12px] border border-line bg-wall"
+            className="relative mt-4 mb-4 block aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-line bg-wall"
             aria-label={item.title}
             tabIndex={-1}
           >
@@ -190,8 +190,8 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
               height={item.image_height ?? 800}
               priority={index === 0}
               loading={index < 4 ? "eager" : undefined}
-              sizes="(max-width: 768px) 100vw, 600px"
-              className="h-auto w-full"
+              sizes="(max-width: 768px) 100vw, 800px"
+              className="h-full w-full object-cover"
             />
             {item.image_paths.length > 1 ? (
               <span
@@ -211,7 +211,7 @@ export function PosterRow({ item, index = 0, viewerId }: Props) {
             href={`/profile/${item.creator_id}`}
             className="group flex min-w-0 items-center gap-2"
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-card text-xs font-semibold text-ink-soft">
+            <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-wall text-xs font-semibold text-ink-soft">
               {avatarSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={avatarSrc} alt="" className="h-full w-full object-cover" />
